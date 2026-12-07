@@ -1,0 +1,3431 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>おうち謎解きクエスト 〜6つの謎と秘密の言葉〜</title>
+  <!-- jsQR for QR Code decoding -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --bg-card: #1e293b;
+      --bg-card-light: #334155;
+      --primary: #f59e0b;
+      --primary-light: #fbbf24;
+      --accent: #38bdf8;
+      --success: #10b981;
+      --danger: #ef4444;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --border: rgba(255, 255, 255, 0.12);
+      --radius: 18px;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding-bottom: 100px;
+      overflow-x: hidden;
+    }
+
+    .app-container {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Header */
+    .app-header {
+      text-align: center;
+      padding: 12px 8px 18px;
+      position: relative;
+    }
+
+    .badge-subtitle {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--primary-light);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .app-title {
+      font-size: 23px;
+      font-weight: 800;
+      margin: 0 0 6px;
+      background: linear-gradient(135deg, #fde68a 0%, #f59e0b 50%, #fb7185 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 0.02em;
+    }
+
+    .app-desc {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    /* Bonus Word Panel (Sticky / Prominent) */
+    .bonus-panel {
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.95));
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: var(--radius);
+      padding: 16px 14px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow), 0 0 20px rgba(245, 158, 11, 0.12);
+      position: sticky;
+      top: 10px;
+      z-index: 30;
+      backdrop-filter: blur(12px);
+    }
+
+    .bonus-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .bonus-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary-light);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bonus-progress {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      background: rgba(255, 255, 255, 0.07);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .bonus-slots {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+
+    .bonus-slot {
+      aspect-ratio: 1 / 1.1;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 2px dashed rgba(148, 163, 184, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+
+    .bonus-slot-num {
+      font-size: 10px;
+      color: var(--text-sub);
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-weight: 700;
+    }
+
+    .bonus-slot-char {
+      font-size: 22px;
+      font-weight: 900;
+      color: rgba(148, 163, 184, 0.35);
+      margin-top: 6px;
+    }
+
+    .bonus-slot.unlocked {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(234, 88, 12, 0.35));
+      border: 2px solid var(--primary-light);
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.35);
+      transform: translateY(-2px);
+    }
+
+    .bonus-slot.unlocked .bonus-slot-num {
+      color: #fde68a;
+    }
+
+    .bonus-slot.unlocked .bonus-slot-char {
+      color: #fff;
+      text-shadow: 0 2px 8px rgba(245, 158, 11, 0.6);
+    }
+
+    .bonus-complete-banner {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.2), rgba(245, 158, 11, 0.25));
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #a7f3d0;
+      cursor: pointer;
+    }
+
+    .bonus-complete-banner.show {
+      display: block;
+      animation: pulseGlow 2s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+      50% { box-shadow: 0 0 16px 2px rgba(16, 185, 129, 0.4); }
+    }
+
+    /* Puzzle Selector Grid */
+    .section-heading {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin: 0 0 10px 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .puzzle-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .puzzle-tab {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+      color: var(--text-main);
+    }
+
+    .puzzle-tab.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.15);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    }
+
+    .puzzle-tab.solved {
+      border-color: rgba(16, 185, 129, 0.6);
+    }
+
+    .puzzle-tab-label {
+      font-size: 13px;
+      font-weight: 800;
+      display: block;
+    }
+
+    .puzzle-tab-status {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 2px;
+      display: block;
+    }
+
+    .puzzle-tab.solved .puzzle-tab-status {
+      color: #34d399;
+      font-weight: 700;
+    }
+
+    /* Active Puzzle Card */
+    .puzzle-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .puzzle-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .puzzle-number-badge {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .puzzle-solved-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--text-sub);
+    }
+
+    .puzzle-solved-badge.is-solved {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .puzzle-question-lead {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.6;
+      margin: 0 0 14px;
+      color: #f1f5f9;
+    }
+
+    /* Visual Puzzle Area */
+    .puzzle-visual {
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 16px 12px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    /* Puzzle 1 styles (Temperature Slider & Color Assimilation) */
+    .p1-thermo-screen {
+      border-radius: 14px;
+      padding: 18px 12px;
+      margin-bottom: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .p1-temp-badge {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35);
+      color: #fff;
+      margin-bottom: 12px;
+      letter-spacing: 0.04em;
+    }
+
+    .p1-char-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      max-width: 260px;
+      margin: 0 auto;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .p1-char-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .p1-slider-box {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .p1-slider-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .p1-label-cold {
+      color: #38bdf8;
+    }
+
+    .p1-label-hot {
+      color: #f87171;
+    }
+
+    .p1-temp-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0284c7 0%, #38bdf8 20%, #c084fc 50%, #fb923c 80%, #ef4444 100%);
+      outline: none;
+      margin: 6px 0;
+    }
+
+    .p1-temp-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #0f172a;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    .p1-temp-slider::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #0f172a;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    /* Puzzle 2 styles (Horror TV Monitor & Realistic TV Remote Control UI) */
+    .p2-tv-wrap {
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .p2-tv-monitor {
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0.28) 0px,
+          rgba(0, 0, 0, 0.28) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        radial-gradient(circle at center, #111827 0%, #020617 100%);
+      border: 6px solid #1e293b;
+      outline: 2px solid #475569;
+      border-radius: 14px;
+      padding: 12px 14px 20px;
+      box-shadow: inset 0 0 32px rgba(220, 38, 38, 0.12), 0 8px 20px rgba(0, 0, 0, 0.65);
+      position: relative;
+      min-height: 176px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .p2-tv-monitor.power-off {
+      background: #020409;
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.95), 0 8px 20px rgba(0, 0, 0, 0.55);
+    }
+
+    .p2-tv-monitor.horror-approach {
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0.35) 0px,
+          rgba(0, 0, 0, 0.35) 2px,
+          transparent 2px,
+          transparent 4px
+        ),
+        radial-gradient(circle at center, #450a0a 0%, #090306 100%);
+      box-shadow: inset 0 0 40px rgba(239, 68, 68, 0.45), 0 0 20px rgba(220, 38, 38, 0.35);
+      animation: tvTremble 0.25s infinite;
+    }
+
+    @keyframes tvTremble {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-1px, 1px); }
+      50% { transform: translate(1px, -1px); }
+      75% { transform: translate(-1px, -1px); }
+    }
+
+    .p2-tv-monitor.error-noise {
+      background:
+        repeating-radial-gradient(circle at 30% 40%, #cbd5e1 0 1px, #0f172a 1px 3px),
+        radial-gradient(circle at center, #334155 0%, #020617 100%);
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.9);
+    }
+
+    /* TV右下に貼られた警告メモ */
+    .p2-tv-memo {
+      position: absolute;
+      right: -4px;
+      bottom: -10px;
+      background: linear-gradient(135deg, #fef08a 0%, #fde047 100%);
+      color: #7f1d1d;
+      font-size: 10.5px;
+      font-weight: 900;
+      padding: 6px 10px;
+      border-radius: 3px;
+      box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.55);
+      transform: rotate(-4deg);
+      z-index: 15;
+      border-top: 4px solid rgba(217, 119, 6, 0.35);
+      letter-spacing: 0.02em;
+      line-height: 1.3;
+      pointer-events: none;
+    }
+
+    .p2-creeping-entity {
+      font-size: 26px;
+      line-height: 1;
+      margin-bottom: 4px;
+      transition: transform 0.7s ease-in, filter 0.7s ease-in;
+      filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.8));
+      user-select: none;
+    }
+
+    .p2-type-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      background: #ef4444;
+      vertical-align: text-bottom;
+      margin-left: 2px;
+      animation: blinkCursor 0.7s infinite;
+    }
+
+    @keyframes blinkCursor {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    .p2-tv-stand {
+      width: 56px;
+      height: 8px;
+      background: #334155;
+      margin: 0 auto;
+      border-radius: 0 0 4px 4px;
+      position: relative;
+    }
+
+    .p2-tv-stand::after {
+      content: "";
+      display: block;
+      width: 110px;
+      height: 5px;
+      background: #475569;
+      border-radius: 999px;
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .p2-tv-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #4ade80;
+      margin-bottom: 6px;
+      font-family: monospace;
+    }
+
+    .p2-tv-dots {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .p2-tv-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #334155;
+      border: 1px solid #64748b;
+      transition: all 0.2s ease;
+    }
+
+    .p2-tv-dot.done {
+      background: #34d399;
+      border-color: #6ee7b7;
+      box-shadow: 0 0 6px #34d399;
+    }
+
+    .p2-tv-dot.current {
+      background: #38bdf8;
+      border-color: #bae6fd;
+      box-shadow: 0 0 6px #38bdf8;
+    }
+
+    .p2-tv-screen-body {
+      margin: 6px 0;
+      padding: 12px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      min-height: 84px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .p2-tv-step-badge {
+      font-size: 11px;
+      font-weight: 800;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .p2-tv-hint-text {
+      font-size: 15px;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.45;
+    }
+
+    .p2-tv-answer-reveal {
+      font-size: 28px;
+      font-weight: 900;
+      color: #fde68a;
+      letter-spacing: 0.08em;
+      text-shadow: 0 0 14px rgba(251, 191, 36, 0.65);
+      animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .p2-afterimage-wrap {
+      animation: afterimageEmerge 1.8s ease-out forwards;
+    }
+
+    .p2-afterimage-text {
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: rgba(167, 243, 208, 0.78);
+      text-shadow:
+        0 0 10px rgba(52, 211, 153, 0.55),
+        0 0 24px rgba(16, 185, 129, 0.35);
+      filter: blur(0.3px);
+    }
+
+    .p2-afterimage-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(110, 231, 183, 0.55);
+      letter-spacing: 0.1em;
+      margin-top: 4px;
+    }
+
+    @keyframes afterimageEmerge {
+      0% {
+        opacity: 0;
+        transform: scale(0.96);
+        filter: brightness(2.5) blur(3px);
+      }
+      35% {
+        opacity: 0.15;
+        filter: brightness(1) blur(2px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+        filter: brightness(1) blur(0.2px);
+      }
+    }
+
+    .p2-tv-message {
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      min-height: 16px;
+    }
+
+    /* Realistic Japanese TV Remote Control */
+    .p2-remote-body {
+      background: linear-gradient(180deg, #27272a 0%, #18181b 60%, #09090b 100%);
+      border: 2px solid #3f3f46;
+      border-radius: 26px 26px 34px 34px;
+      padding: 14px 14px 18px;
+      max-width: 226px;
+      margin: 0 auto;
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.18),
+        inset 0 -4px 8px rgba(0, 0, 0, 0.7),
+        0 12px 24px rgba(0, 0, 0, 0.65);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .p2-remote-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+
+    .p2-remote-ir-led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #7f1d1d;
+      border: 1px solid #450a0a;
+      transition: all 0.15s ease;
+    }
+
+    .p2-remote-ir-led.flash {
+      background: #ef4444;
+      box-shadow: 0 0 10px #ef4444;
+    }
+
+    .p2-remote-power-btn {
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+      color: #fff;
+      border: 1px solid #991b1b;
+      border-bottom: 2px solid #7f1d1d;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 5px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35);
+      cursor: pointer;
+    }
+
+    .p2-remote-power-btn:active {
+      transform: translateY(1px);
+    }
+
+    .p2-remote-broadcast-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-bottom: 10px;
+      background: #141417;
+      padding: 5px;
+      border-radius: 8px;
+      border: 1px solid #27272a;
+    }
+
+    .p2-remote-bcast-pill {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 3px 0;
+      border-radius: 4px;
+      background: #27272a;
+      color: #a1a1aa;
+      text-align: center;
+    }
+
+    .p2-remote-bcast-pill.active {
+      background: #3f3f46;
+      color: #f4f4f5;
+      border-bottom: 2px solid #38bdf8;
+    }
+
+    .p2-channel-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      background: #141417;
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1px solid #27272a;
+      margin-bottom: 10px;
+    }
+
+    .p2-ch-btn {
+      height: 40px;
+      border-radius: 7px;
+      background: linear-gradient(180deg, #3f3f46 0%, #27272a 100%);
+      border: 1px solid #52525b;
+      border-bottom: 3px solid #09090b;
+      color: #f8fafc;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      transition: transform 0.06s ease, background 0.15s ease;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .p2-ch-btn small {
+      font-size: 7px;
+      font-weight: 700;
+      color: #a1a1aa;
+      margin-top: 2px;
+    }
+
+    .p2-ch-btn:active {
+      transform: translateY(2px);
+      border-bottom-width: 1px;
+    }
+
+    .p2-ch-btn.just-pressed {
+      background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+      border-color: #38bdf8;
+    }
+
+    /* 4-Color Buttons (Blue, Red, Green, Yellow) */
+    .p2-remote-color-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    .p2-color-key {
+      height: 16px;
+      border-radius: 4px;
+      border-bottom: 2px solid rgba(0, 0, 0, 0.5);
+    }
+    .p2-color-key.blue { background: #2563eb; }
+    .p2-color-key.red { background: #dc2626; }
+    .p2-color-key.green { background: #16a34a; }
+    .p2-color-key.yellow { background: #eab308; }
+
+    /* Volume & Channel Rockers */
+    .p2-remote-rockers {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 0 6px;
+    }
+
+    .p2-rocker {
+      background: linear-gradient(180deg, #27272a 0%, #1f1f22 100%);
+      border: 1px solid #3f3f46;
+      border-radius: 12px;
+      padding: 5px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      color: #a1a1aa;
+      font-size: 9px;
+      font-weight: 800;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.08);
+    }
+
+    .p2-rocker-sym {
+      font-size: 10px;
+      color: #d4d4d8;
+    }
+
+    .p2-remote-brand {
+      margin-top: 10px;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      color: #71717a;
+      text-align: center;
+    }
+
+    /* Puzzle 3 styles (HAPPY -> NAPPY Rotatable Letter) */
+    .p3-word-stage {
+      padding: 18px 8px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .p3-clue-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 4px 14px;
+      border-radius: 999px;
+    }
+
+    .p3-letter-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      max-width: 340px;
+    }
+
+    .p3-letter-tile {
+      flex: 1;
+      aspect-ratio: 1 / 1.15;
+      max-width: 60px;
+      background: #1e293b;
+      border: 2px solid #475569;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 900;
+      color: #f8fafc;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      position: relative;
+    }
+
+    /* Hの文字だけ回転させられるような見た目 */
+    .p3-letter-tile.rotatable {
+      background: radial-gradient(circle at center, #334155 0%, #0f172a 100%);
+      border: 2.5px dashed #f59e0b;
+      border-radius: 50%;
+      aspect-ratio: 1 / 1;
+      max-width: 64px;
+      cursor: pointer;
+      color: #fbbf24;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.35), inset 0 0 10px rgba(245, 158, 11, 0.2);
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease;
+    }
+
+    .p3-letter-tile.rotatable::before {
+      content: "↻";
+      position: absolute;
+      top: -6px;
+      right: -4px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #f59e0b;
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+
+    .p3-letter-tile.rotatable.rotated {
+      transform: rotate(180deg);
+      border-style: solid;
+      border-color: #34d399;
+      color: #6ee7b7;
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.5), inset 0 0 12px rgba(16, 185, 129, 0.25);
+    }
+
+    .p3-letter-tile.rotatable.rotated .p3-rotatable-char {
+      transform: rotate(-180deg);
+    }
+
+    .p3-rotatable-char {
+      display: inline-block;
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .p3-reading-banner {
+      font-size: 14px;
+      font-weight: 800;
+      color: #94a3b8;
+      padding: 8px 16px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid #334155;
+      transition: all 0.3s ease;
+    }
+
+    .p3-reading-banner.solved {
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.5);
+    }
+
+    /* Shared list styles for Puzzle 4 & 6 */
+    .p3-list {
+      text-align: left;
+      max-width: 280px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .p3-item {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .p3-num {
+      background: var(--primary);
+      color: #0f172a;
+      font-weight: 900;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      margin-right: 8px;
+    }
+
+    /* Puzzle 4 styles (Drum Washing Machine Wash Puzzle) */
+    .p4-washer-cabinet {
+      background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%);
+      border: 3px solid #94a3b8;
+      border-radius: 22px;
+      padding: 12px 12px 16px;
+      max-width: 286px;
+      margin: 0 auto;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.8), 0 10px 24px rgba(0, 0, 0, 0.45);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .p4-washer-panel {
+      background: #0f172a;
+      border-radius: 10px;
+      padding: 6px 10px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #38bdf8;
+      border: 1px solid #334155;
+    }
+
+    .p4-drum-frame {
+      width: 236px;
+      height: 236px;
+      margin: 0 auto;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #f8fafc 0%, #94a3b8 55%, #475569 100%);
+      padding: 16px;
+      box-shadow:
+        0 6px 16px rgba(0, 0, 0, 0.4),
+        inset 0 2px 5px rgba(255, 255, 255, 0.85),
+        inset 0 -3px 6px rgba(15, 23, 42, 0.5);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ドラム式ドアの取っ手風パーツ */
+    .p4-drum-frame::after {
+      content: "";
+      position: absolute;
+      right: 3px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 9px;
+      height: 46px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #cbd5e1, #64748b);
+      border: 1px solid #475569;
+      pointer-events: none;
+    }
+
+    .p4-drum-window {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at center, #0c4a6e 0%, #082f49 70%, #020617 100%);
+      border: 4px solid #334155;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.75);
+      position: relative;
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .p4-drum-window:active {
+      cursor: grabbing;
+    }
+
+    .p4-drum-inner {
+      width: 172px;
+      height: 172px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      align-items: center;
+      justify-items: center;
+      z-index: 2;
+      transition: transform 0.08s linear;
+    }
+
+    .p4-char-item {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 900;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    /* 泥汚れのような黒いダミー文字 */
+    .p4-char-item.dirt {
+      background: radial-gradient(circle, #292524 0%, #0c0a09 100%);
+      color: #a8a29e;
+      border: 1.5px dashed #57534e;
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.85);
+    }
+
+    /* 真っ白で綺麗な文字「せんたくき」 */
+    .p4-char-item.clean {
+      background: rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.6);
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+
+    .p4-char-item.clean.sparkle {
+      background: #ffffff;
+      color: #0284c7;
+      border-color: #38bdf8;
+      text-shadow: none;
+      box-shadow: 0 0 14px #ffffff, 0 0 22px #38bdf8;
+      transform: scale(1.12);
+    }
+
+    /* 水しぶき＆泡エフェクトレイヤー */
+    .p4-splash-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      background:
+        radial-gradient(circle at 25% 30%, rgba(186, 230, 253, 0.55) 0 6px, transparent 7px),
+        radial-gradient(circle at 75% 25%, rgba(255, 255, 255, 0.65) 0 5px, transparent 6px),
+        radial-gradient(circle at 80% 70%, rgba(125, 211, 252, 0.55) 0 8px, transparent 9px),
+        radial-gradient(circle at 20% 75%, rgba(255, 255, 255, 0.6) 0 6px, transparent 7px),
+        radial-gradient(circle at 50% 15%, rgba(56, 189, 248, 0.45) 0 10px, transparent 12px),
+        radial-gradient(circle at 50% 85%, rgba(186, 230, 253, 0.5) 0 9px, transparent 11px);
+    }
+
+    .p4-splash-layer.active {
+      opacity: 1;
+    }
+
+    .p4-guide-caption {
+      margin-top: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #334155;
+      text-align: center;
+    }
+
+    /* Puzzle 5 styles (Bathroom Mirror & Bathtub linked to Puzzle 1 Temperature) */
+    .p5-bath-scene {
+      border-radius: 16px;
+      padding: 14px 12px 16px;
+      border: 2px solid #334155;
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.35s ease;
+    }
+
+    .p5-bath-scene.frozen {
+      background: linear-gradient(180deg, #082f49 0%, #0c4a6e 55%, #bae6fd 100%);
+      border-color: #38bdf8;
+      box-shadow: inset 0 0 28px rgba(186, 230, 253, 0.45);
+    }
+
+    .p5-bath-scene.hot-steam {
+      background: linear-gradient(180deg, #431407 0%, #7c2d12 55%, #fdba74 100%);
+      border-color: #fb923c;
+      box-shadow: inset 0 0 28px rgba(251, 146, 60, 0.35), 0 0 18px rgba(249, 115, 22, 0.3);
+    }
+
+    .p5-thermo-panel {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(2, 6, 23, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      padding: 7px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .p5-mirror-frame {
+      width: 210px;
+      min-height: 110px;
+      margin: 0 auto 12px;
+      border-radius: 14px;
+      border: 4px solid #64748b;
+      background: linear-gradient(135deg, rgba(148, 163, 184, 0.25) 0%, rgba(51, 65, 85, 0.55) 100%);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      position: relative;
+    }
+
+    .p5-bath-scene.frozen .p5-mirror-frame {
+      border-color: #7dd3fc;
+      background:
+        radial-gradient(circle at 20% 25%, rgba(255, 255, 255, 0.65) 0 2px, transparent 10px),
+        radial-gradient(circle at 80% 75%, rgba(255, 255, 255, 0.65) 0 2px, transparent 12px),
+        linear-gradient(135deg, rgba(186, 230, 253, 0.55) 0%, rgba(14, 116, 144, 0.65) 100%);
+    }
+
+    .p5-bath-scene.hot-steam .p5-mirror-frame {
+      border-color: #fdba74;
+      background: radial-gradient(circle at center, rgba(255, 247, 237, 0.92) 0%, rgba(254, 215, 170, 0.82) 100%);
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.55);
+    }
+
+    .p5-steam-chars {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .p5-steam-char {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: rgba(234, 88, 12, 0.16);
+      border: 2px solid #ea580c;
+      color: #9a3412;
+      font-size: 26px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .p5-tub-rim {
+      background: #f8fafc;
+      border: 3px solid #94a3b8;
+      border-radius: 12px 12px 26px 26px;
+      padding: 6px 8px 10px;
+      max-width: 240px;
+      margin: 0 auto;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .p5-tub-water {
+      height: 52px;
+      border-radius: 8px 8px 20px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      transition: all 0.35s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .p5-tub-status-msg {
+      margin-top: 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      line-height: 1.5;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(2, 6, 23, 0.65);
+    }
+
+    /* Puzzle 6 styles (Heavy Door Lock & Key Unlock Gimmick) */
+    .p6-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .p6-doorway-frame {
+      width: 246px;
+      height: 230px;
+      border: 8px solid #451a03;
+      outline: 2px solid #78350f;
+      border-radius: 14px 14px 4px 4px;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #fef3c7 0%, #78350f 45%, #1c1917 100%);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(0, 0, 0, 0.65);
+    }
+
+    /* ドアの奥（開いたときに現れる玄関フロア＆玄関マット） */
+    .p6-interior-floor {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 14px 12px 14px;
+      background:
+        linear-gradient(180deg, rgba(254, 243, 199, 0.25) 0%, rgba(28, 25, 23, 0.65) 58%, #292524 58%, #1c1917 100%);
+    }
+
+    .p6-interior-light {
+      margin-bottom: auto;
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fde68a;
+      background: rgba(120, 53, 15, 0.75);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      padding: 3px 12px;
+      border-radius: 999px;
+    }
+
+    .p6-doormat {
+      width: 196px;
+      background: linear-gradient(135deg, #b45309 0%, #78350f 100%);
+      border: 3px dashed #fcd34d;
+      border-radius: 10px;
+      padding: 10px 8px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.65);
+      text-align: center;
+      transform: perspective(220px) rotateX(12deg);
+    }
+
+    .p6-doormat-sub {
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      color: #fde68a;
+      margin-bottom: 4px;
+    }
+
+    .p6-doormat-chars {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .p6-mat-char {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: #fef3c7;
+      border: 2px solid #f59e0b;
+      color: #451a03;
+      font-size: 20px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    /* 重厚な観音開きドアパネル */
+    .p6-door-leaf {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 50%;
+      background: linear-gradient(180deg, #5c2409 0%, #3b1504 100%);
+      border: 2px solid #290f02;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.7);
+      transition: transform 0.85s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px 10px;
+    }
+
+    .p6-door-leaf::before,
+    .p6-door-leaf::after {
+      content: "";
+      display: block;
+      border: 2px solid #78350f;
+      background: rgba(0, 0, 0, 0.22);
+      border-radius: 4px;
+      height: 38%;
+    }
+
+    .p6-door-leaf.left {
+      left: 0;
+      transform-origin: left center;
+    }
+
+    .p6-door-leaf.right {
+      right: 0;
+      transform-origin: right center;
+    }
+
+    .p6-doorway-frame.open .p6-door-leaf.left {
+      transform: translateX(-88%) scaleX(0.25);
+    }
+
+    .p6-doorway-frame.open .p6-door-leaf.right {
+      transform: translateX(88%) scaleX(0.25);
+    }
+
+    /* 中央のカギ穴プレート */
+    .p6-keyhole-plate {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fde047 0%, #ca8a04 60%, #713f12 100%);
+      border: 3px solid #fef08a;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.75), inset 0 2px 4px rgba(255, 255, 255, 0.6);
+      z-index: 8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      touch-action: none;
+    }
+
+    .p6-doorway-frame.open .p6-keyhole-plate {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0.5);
+    }
+
+    .p6-keyhole-plate.ready-turn {
+      box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.4), 0 0 22px #facc15;
+      cursor: grab;
+    }
+
+    .p6-keyhole-slot {
+      width: 14px;
+      height: 28px;
+      background: #09090b;
+      border-radius: 7px 7px 3px 3px;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.9);
+      position: relative;
+    }
+
+    .p6-inserted-key {
+      display: none;
+      font-size: 38px;
+      line-height: 1;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.7));
+      transform-origin: center center;
+    }
+
+    .p6-keyhole-plate.ready-turn .p6-inserted-key {
+      display: block;
+    }
+
+    .p6-keyhole-plate.ready-turn .p6-keyhole-slot {
+      display: none;
+    }
+
+    /* カギ置き場＆ドラッグ可能なカギ */
+    .p6-key-tray {
+      width: 100%;
+      max-width: 260px;
+      min-height: 68px;
+      background: #1e293b;
+      border: 1.5px dashed #64748b;
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: relative;
+    }
+
+    .p6-draggable-key {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%);
+      border: 2px solid #fff;
+      box-shadow: 0 6px 16px rgba(245, 158, 11, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      cursor: grab;
+      touch-action: none;
+      z-index: 25;
+      position: relative;
+    }
+
+    .p6-draggable-key:active {
+      cursor: grabbing;
+    }
+
+    .p6-status-text {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fde68a;
+      text-align: left;
+      line-height: 1.45;
+      flex: 1;
+    }
+
+    /* Action Buttons */
+    .action-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-qr-scan {
+      width: 100%;
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 16px;
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(234, 88, 12, 0.4);
+      transition: transform 0.15s ease;
+    }
+
+    .btn-qr-scan:active {
+      transform: scale(0.98);
+    }
+
+    .btn-hint {
+      background: transparent;
+      color: var(--text-sub);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hint-box {
+      display: none;
+      margin-top: 10px;
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #fde68a;
+      line-height: 1.5;
+    }
+
+    .hint-box.show {
+      display: block;
+    }
+
+    /* Unlocked Info inside Puzzle Card */
+    .unlocked-detail-card {
+      display: none;
+      margin-top: 14px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(6, 95, 70, 0.3));
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .unlocked-detail-card.show {
+      display: block;
+    }
+
+    .unlocked-char-big {
+      display: inline-flex;
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      font-size: 30px;
+      font-weight: 900;
+      align-items: center;
+      justify-content: center;
+      margin: 6px 0;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+    }
+
+    /* Modal Overlay (QR Scanner & Celebration) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 22px;
+      width: 100%;
+      max-width: 420px;
+      padding: 20px 16px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+      text-align: center;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .scanner-video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 300px;
+      margin: 12px auto;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #000;
+      border: 2px solid var(--primary);
+    }
+
+    #qr-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .scanner-reticle {
+      position: absolute;
+      inset: 18%;
+      border: 2px solid rgba(251, 191, 36, 0.85);
+      border-radius: 14px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+
+    .scanner-line {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      height: 2px;
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+      animation: scanMove 2.2s infinite ease-in-out;
+    }
+
+    @keyframes scanMove {
+      0%, 100% { top: 8%; }
+      50% { top: 92%; }
+    }
+
+    .btn-close-modal {
+      margin-top: 12px;
+      width: 100%;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      padding: 11px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Unlock Celebration Popup */
+    .unlock-char-reveal {
+      width: 96px;
+      height: 96px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #fbbf24, #ea580c);
+      color: #fff;
+      font-size: 52px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 16px auto;
+      box-shadow: 0 0 30px rgba(245, 158, 11, 0.6);
+      animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.3); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .final-word-boxes {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin: 16px 0;
+    }
+
+    .final-word-box {
+      width: 46px;
+      height: 52px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fff;
+      font-size: 24px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- App Header -->
+    <header class="app-header">
+      <span class="badge-subtitle">スマホ謎解き＆QRコード探索</span>
+      <h1 class="app-title">6つの謎と秘密の言葉</h1>
+      <p class="app-desc">
+        各謎を解いて答えの場所へ向かい、<br />
+        QRコードを読み取ってボーナス文字を解放しよう！
+      </p>
+    </header>
+
+    <!-- Bonus Characters Panel -->
+    <section class="bonus-panel" aria-label="クリアボーナス文字">
+      <div class="bonus-header">
+        <div class="bonus-title">
+          <span>✨ クリアボーナスの文字</span>
+        </div>
+        <div class="bonus-progress" id="bonus-progress-text">解放済み: 0 / 6</div>
+      </div>
+
+      <div class="bonus-slots" id="bonus-slots-container">
+        <!-- Rendered by JS -->
+      </div>
+
+      <div class="bonus-complete-banner" id="bonus-complete-banner" onclick="openFinalClearModal()">
+        🎉 全6文字コンプリート！タップしてクリアボーナスを確認
+      </div>
+    </section>
+
+    <!-- Puzzle Selection Tabs -->
+    <div class="section-heading">
+      <span>挑戦する謎を選択</span>
+    </div>
+
+    <div class="puzzle-tabs" id="puzzle-tabs-container">
+      <!-- Rendered by JS -->
+    </div>
+
+    <!-- Active Puzzle Card -->
+    <main class="puzzle-card" id="active-puzzle-card">
+      <div class="puzzle-card-header">
+        <span class="puzzle-number-badge" id="card-badge">第1の謎</span>
+        <span class="puzzle-solved-badge" id="card-status">未解放</span>
+      </div>
+
+      <p class="puzzle-question-lead" id="card-question"></p>
+
+      <div class="puzzle-visual" id="card-visual"></div>
+
+      <!-- Main QR Scan CTA & Hint -->
+      <div class="action-buttons">
+        <button type="button" class="btn-qr-scan" onclick="openScannerModal()">
+          <span>📷 QRコードを読み取って答え合わせ</span>
+        </button>
+        <button type="button" class="btn-hint" onclick="toggleHint()">
+          🔍 ヒントを見る
+        </button>
+      </div>
+
+      <div class="hint-box" id="card-hint"></div>
+
+      <!-- Shown when already unlocked -->
+      <div class="unlocked-detail-card" id="card-unlocked-info">
+        <div style="font-size:14px; color:#6ee7b7; font-weight:800; margin-bottom:4px;" id="card-unlocked-answer">
+          ⭕ 正解！ 答え：「れいぞうこ」（冷蔵庫）
+        </div>
+        <div class="unlocked-char-big" id="card-unlocked-char">た</div>
+        <div style="font-size:13px; color:#ecfdf5; font-weight:700;" id="card-unlocked-desc"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- QR Scanner Modal -->
+  <div class="modal-overlay" id="scanner-modal">
+    <div class="modal-card">
+      <h2 style="margin:0 0 4px; font-size:18px;" id="scanner-modal-title">📷 QRコード読み取り</h2>
+      <p style="margin:0; font-size:12px; color:var(--text-sub);" id="scanner-modal-desc">
+        謎の答えとなる場所にあるQRコードを枠内に映してください
+      </p>
+
+      <div class="scanner-video-wrap">
+        <video id="qr-video" playsinline muted></video>
+        <div class="scanner-reticle">
+          <div class="scanner-line"></div>
+        </div>
+      </div>
+      <canvas id="qr-canvas" style="display:none;"></canvas>
+
+      <div id="scanner-status-msg" style="font-size:13px; font-weight:700; color:#fbbf24; min-height:20px; margin-bottom:4px;">
+        カメラを起動しています...
+      </div>
+
+      <button type="button" class="btn-close-modal" onclick="closeScannerModal()">
+        閉じる
+      </button>
+    </div>
+  </div>
+
+  <!-- Single Character Unlock Modal -->
+  <div class="modal-overlay" id="unlock-modal">
+    <div class="modal-card">
+      <div style="font-size:13px; font-weight:900; color:#34d399; letter-spacing:0.08em;">
+        ⭕ 大正解！！
+      </div>
+      <h2 style="margin:6px 0 4px; font-size:21px;" id="unlock-modal-title">
+        第1の謎 クリア！
+      </h2>
+      <div style="background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.4); border-radius:12px; padding:10px; margin:8px 0;" id="unlock-modal-answer-box">
+        <div style="font-size:12px; color:#a7f3d0;">謎の正解</div>
+        <div style="font-size:18px; font-weight:900; color:#fff; margin-top:2px;" id="unlock-modal-answer-text">
+          「れいぞうこ」（冷蔵庫）
+        </div>
+      </div>
+      <p style="margin:0; font-size:12px; color:var(--text-sub);" id="unlock-modal-subtitle">
+        「冷蔵庫」のQRコードを読み取りました！
+      </p>
+
+      <div class="unlock-char-reveal" id="unlock-modal-char">た</div>
+
+      <p style="margin:0 0 16px; font-size:14px; font-weight:700; color:#fde68a;" id="unlock-modal-bonus-text">
+        クリアボーナス：1つ目の文字「た」を解放しました！
+      </p>
+
+      <button type="button" class="btn-qr-scan" onclick="closeUnlockModal()">
+        <span>次へ進む</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Hazure (Wrong Dummy QR) Modal -->
+  <div class="modal-overlay" id="hazure-modal">
+    <div class="modal-card">
+      <div style="font-size:44px; margin-bottom:4px;">❌</div>
+      <div style="font-size:13px; font-weight:900; color:#ef4444; letter-spacing:0.08em;">
+        DUMMY QR CODE
+      </div>
+      <h2 style="margin:6px 0 8px; font-size:22px; color:#fca5a5;">
+        ハズレ！
+      </h2>
+      <p style="margin:0 0 16px; font-size:14px; color:var(--text-main); line-height:1.6;">
+        残念！ここは答えの場所ではありません。<br />
+        もう一度謎を解いて、正しい場所を探してみよう！
+      </p>
+      <button type="button" class="btn-qr-scan" onclick="closeHazureModal()">
+        <span>謎解きに戻る</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Final Complete Modal -->
+  <div class="modal-overlay" id="final-clear-modal">
+    <div class="modal-card">
+      <div style="font-size:36px; margin-bottom:4px;">🎊👑🎊</div>
+      <div style="font-size:12px; font-weight:800; color:var(--primary-light); letter-spacing:0.08em;">
+        ALL 6 PUZZLES CLEARED!
+      </div>
+      <h2 style="margin:6px 0 8px; font-size:22px;">
+        全謎解きコンプリート！
+      </h2>
+      <p style="margin:0; font-size:13px; color:var(--text-sub); line-height:1.5;">
+        6つすべてのQRコードを読み取り、<br />すべてのクリアボーナス文字が解放されました！
+      </p>
+
+      <div class="final-word-boxes">
+        <div class="final-word-box">た</div>
+        <div class="final-word-box">ん</div>
+        <div class="final-word-box">す</div>
+        <div class="final-word-box">の</div>
+        <div class="final-word-box">な</div>
+        <div class="final-word-box">か</div>
+      </div>
+
+      <div style="background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.45); border-radius:14px; padding:14px; margin-bottom:16px;">
+        <div style="font-size:12px; color:#fde68a; margin-bottom:4px;">導き出されたクリアボーナスの言葉</div>
+        <div style="font-size:22px; font-weight:900; color:#fff; letter-spacing:0.06em;">
+          「たんすのなか」
+        </div>
+        <div style="font-size:12px; color:#cbd5e1; margin-top:6px;">
+          （タンスの中を探してみよう！）
+        </div>
+      </div>
+
+      <button type="button" class="btn-qr-scan" onclick="closeFinalClearModal()">
+        <span>閉じる</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 6つの謎解きデータ定義
+    // =========================================================================
+    const PUZZLES = [
+      {
+        id: 1,
+        title: "第1の謎",
+        answerHiragana: "れいぞうこ",
+        acceptedAnswers: ["れいぞうこ", "レイゾウコ", "冷蔵庫"],
+        qrText: "冷蔵庫",
+        bonusPositionLabel: "1つ目の文字",
+        bonusChar: "た",
+        question: "謎の文字列と温度スライダーがある。温度を操作して隠された5文字の言葉を見つけ出そう！",
+        visualHtml: `
+          <div class="p1-thermo-screen" id="p1-thermo-screen">
+            <div class="p1-temp-badge" id="p1-temp-badge">🌡️ 設定温度：28℃</div>
+            <div class="p1-char-grid" id="p1-char-grid">
+              <div class="p1-char-cell" data-role="decoy">あ</div>
+              <div class="p1-char-cell" data-role="secret">れ</div>
+              <div class="p1-char-cell" data-role="decoy">つ</div>
+              <div class="p1-char-cell" data-role="secret">い</div>
+              <div class="p1-char-cell" data-role="decoy">い</div>
+              <div class="p1-char-cell" data-role="decoy">と</div>
+              <div class="p1-char-cell" data-role="secret">ぞ</div>
+              <div class="p1-char-cell" data-role="decoy">き</div>
+              <div class="p1-char-cell" data-role="secret">う</div>
+              <div class="p1-char-cell" data-role="decoy">は</div>
+              <div class="p1-char-cell" data-role="decoy">き</div>
+              <div class="p1-char-cell" data-role="decoy">え</div>
+              <div class="p1-char-cell" data-role="secret">こ</div>
+              <div class="p1-char-cell" data-role="decoy">る</div>
+              <div class="p1-char-cell" data-role="decoy">よ</div>
+            </div>
+          </div>
+
+          <div class="p1-slider-box">
+            <div class="p1-slider-labels">
+              <span class="p1-label-cold">❄️ 冷たい (0℃)</span>
+              <span class="p1-label-hot">🔥 熱い (40℃)</span>
+            </div>
+            <input
+              type="range"
+              id="p1-temp-slider"
+              class="p1-temp-slider"
+              min="0"
+              max="40"
+              step="1"
+              value="28"
+              oninput="updateP1Temp(this.value)"
+            />
+          </div>
+        `,
+        hint: "文字盤には「あついときはきえるよ」と書かれています。温度スライダーを一番左の「冷たい（0℃）」まで動かしてみましょう！"
+      },
+      {
+        id: 2,
+        title: "第2の謎",
+        answerHiragana: "てれびだい",
+        acceptedAnswers: ["てれびだい", "テレビダイ", "テレビ台", "てれび台"],
+        qrText: "テレビ台",
+        bonusPositionLabel: "2つ目の文字",
+        bonusChar: "ん",
+        question: "まずはリモコンの電源ボタンを押してTVをつけ、画面の指示に従ってリモコンを操作しよう！（全3問）",
+        visualHtml: `
+          <!-- 上部TV画面（スタンド＆右下メモ付き） -->
+          <div class="p2-tv-wrap">
+            <div class="p2-tv-monitor power-off" id="p2-tv-monitor">
+              <div class="p2-tv-topbar" id="p2-tv-topbar" style="visibility:hidden;">
+                <span id="p2-ch-indicator">地上D CH --</span>
+                <div class="p2-tv-dots" id="p2-tv-dots">
+                  <span class="p2-tv-dot"></span>
+                  <span class="p2-tv-dot"></span>
+                  <span class="p2-tv-dot"></span>
+                </div>
+              </div>
+
+              <div class="p2-tv-screen-body" id="p2-tv-screen-body" style="background:transparent; border-color:transparent;">
+                <div style="font-size:12px; color:#475569; font-weight:700;">
+                  （画面は真っ暗だ…リモコンの「⏻ 電源」を押そう）
+                </div>
+              </div>
+
+              <div class="p2-tv-message" id="p2-tv-message" style="color:#475569;">
+                POWER OFF
+              </div>
+            </div>
+            <div class="p2-tv-stand"></div>
+            <div class="p2-tv-memo">⚠️ 危険を感じたら<br />すぐに消すこと</div>
+          </div>
+
+          <!-- リアルなテレビリモコンUI -->
+          <div class="p2-remote-body">
+            <div class="p2-remote-top-row">
+              <span style="font-size:9px; font-weight:800; color:#71717a; letter-spacing:0.08em;">REMOTE</span>
+              <span class="p2-remote-ir-led" id="p2-ir-led"></span>
+              <button type="button" class="p2-remote-power-btn" onclick="pressP2Power()">⏻ 電源</button>
+            </div>
+
+            <div class="p2-remote-broadcast-row">
+              <span class="p2-remote-bcast-pill active">地デジ</span>
+              <span class="p2-remote-bcast-pill">BS</span>
+              <span class="p2-remote-bcast-pill">CS</span>
+            </div>
+
+            <div class="p2-channel-grid" id="p2-channel-grid">
+              <button type="button" class="p2-ch-btn" data-ch="1" onclick="pressP2Channel(1)">1<small>NHK</small></button>
+              <button type="button" class="p2-ch-btn" data-ch="2" onclick="pressP2Channel(2)">2<small>Eテレ</small></button>
+              <button type="button" class="p2-ch-btn" data-ch="3" onclick="pressP2Channel(3)">3<small>TV</small></button>
+              <button type="button" class="p2-ch-btn" data-ch="4" onclick="pressP2Channel(4)">4<small>TV</small></button>
+              <button type="button" class="p2-ch-btn" data-ch="5" onclick="pressP2Channel(5)">5<small>TV</small></button>
+              <button type="button" class="p2-ch-btn" data-ch="6" onclick="pressP2Channel(6)">6<small>TV</small></button>
+              <button type="button" class="p2-ch-btn" data-ch="7" onclick="pressP2Channel(7)">7<small>TV</small></button>
+              <button type="button" class="p2-ch-btn" data-ch="8" onclick="pressP2Channel(8)">8<small>TV</small></button>
+              <button type="button" class="p2-ch-btn" data-ch="9" onclick="pressP2Channel(9)">9<small>TV</small></button>
+              <button type="button" class="p2-ch-btn" data-ch="10" onclick="pressP2Channel(10)">10<small>0</small></button>
+              <button type="button" class="p2-ch-btn" data-ch="11" onclick="pressP2Channel(11)">11<small>*</small></button>
+              <button type="button" class="p2-ch-btn" data-ch="12" onclick="pressP2Channel(12)">12<small>#</small></button>
+            </div>
+
+            <div class="p2-remote-color-row">
+              <button type="button" class="p2-color-key blue" style="border:none; cursor:pointer;" onclick="pressP2Color('blue')" aria-label="青"></button>
+              <button type="button" class="p2-color-key red" style="border:none; cursor:pointer;" onclick="pressP2Color('red')" aria-label="赤"></button>
+              <button type="button" class="p2-color-key green" style="border:none; cursor:pointer;" onclick="pressP2Color('green')" aria-label="緑"></button>
+              <button type="button" class="p2-color-key yellow" style="border:none; cursor:pointer;" onclick="pressP2Color('yellow')" aria-label="黄"></button>
+            </div>
+
+            <div class="p2-remote-rockers" aria-hidden="true">
+              <div class="p2-rocker">
+                <span class="p2-rocker-sym">＋</span>
+                <span>音量</span>
+                <span class="p2-rocker-sym">－</span>
+              </div>
+              <div class="p2-rocker">
+                <span class="p2-rocker-sym">∧</span>
+                <span>選局</span>
+                <span class="p2-rocker-sym">∨</span>
+              </div>
+            </div>
+
+            <div class="p2-remote-brand">NAZO-VISION</div>
+          </div>
+        `,
+        hint: "まずは「⏻ 電源」でTVをつけます。1問目は「5」のボタン、2問目は4色ボタンの「黄」を押し、3問目で女性の影が迫ってきたら右下のメモ通りすぐに「⏻ 電源」ボタンを押してTVを消しましょう！"
+      },
+      {
+        id: 3,
+        title: "第3の謎",
+        answerHiragana: "なっぴー",
+        acceptedAnswers: ["なっぴー", "ナッピー"],
+        qrText: "なっぴー",
+        bonusPositionLabel: "3つ目の文字",
+        bonusChar: "す",
+        question: "「HAPPY（幸せ）」の頭文字を『7（なな）』に変えると現れる言葉は？画面の仕掛けをタップして動かしてみよう！",
+        visualHtml: `
+          <div class="p3-word-stage">
+            <span class="p3-clue-tag">💡 頭文字を「7（なな＝N）」に変えよう</span>
+
+            <div class="p3-letter-row">
+              <div
+                class="p3-letter-tile rotatable"
+                id="p3-rotatable-tile"
+                onclick="toggleP3RotateLetter()"
+                role="button"
+                aria-label="Hを回転させる"
+              >
+                <span class="p3-rotatable-char" id="p3-rotatable-char">H</span>
+              </div>
+              <div class="p3-letter-tile">A</div>
+              <div class="p3-letter-tile">P</div>
+              <div class="p3-letter-tile">P</div>
+              <div class="p3-letter-tile">Y</div>
+            </div>
+
+            <div class="p3-reading-banner" id="p3-reading-banner">
+              HAPPY（ハッピー ＝ 幸せ）
+            </div>
+          </div>
+        `,
+        hint: "画面に大きく表示された「HAPPY」の先頭にある「H」だけが回転できるダイヤルになっています。「H」をタップして回転させると「N」に変わり、「NAPPY（なっぴー）」になります！"
+      },
+      {
+        id: 4,
+        title: "第4の謎",
+        answerHiragana: "せんたくき",
+        acceptedAnswers: ["せんたくき", "センタクキ", "洗濯機"],
+        qrText: "洗濯機",
+        bonusPositionLabel: "4つ目の文字",
+        bonusChar: "の",
+        question: "丸い窓の中に泥汚れの文字と綺麗な文字が混ざっている。窓の中を指でくるくる回して、汚れを洗い流そう！",
+        visualHtml: `
+          <div class="p4-washer-cabinet">
+            <div class="p4-washer-panel">
+              <span>🫧 WASH MODE</span>
+              <span id="p4-wash-progress">洗浄度：0%</span>
+            </div>
+
+            <div class="p4-drum-frame">
+              <div class="p4-drum-window" id="p4-drum-window">
+                <div class="p4-drum-inner" id="p4-drum-inner">
+                  <div class="p4-char-item dirt" data-role="dirt">よ</div>
+                  <div class="p4-char-item clean" data-role="clean">せ</div>
+                  <div class="p4-char-item dirt" data-role="dirt">ご</div>
+                  <div class="p4-char-item dirt" data-role="dirt">れ</div>
+                  <div class="p4-char-item clean" data-role="clean">ん</div>
+                  <div class="p4-char-item dirt" data-role="dirt">ど</div>
+                  <div class="p4-char-item clean" data-role="clean">た</div>
+                  <div class="p4-char-item dirt" data-role="dirt">ろ</div>
+                  <div class="p4-char-item clean" data-role="clean">く</div>
+                  <div class="p4-char-item dirt" data-role="dirt">し</div>
+                  <div class="p4-char-item dirt" data-role="dirt">み</div>
+                  <div class="p4-char-item dirt" data-role="dirt">ほ</div>
+                  <div class="p4-char-item clean" data-role="clean">き</div>
+                  <div class="p4-char-item dirt" data-role="dirt">こ</div>
+                  <div class="p4-char-item dirt" data-role="dirt">り</div>
+                </div>
+                <div class="p4-splash-layer" id="p4-splash-layer"></div>
+              </div>
+            </div>
+
+            <div class="p4-guide-caption" id="p4-guide-caption">
+              🔄 丸い窓の中を指でくるくる回そう！
+            </div>
+          </div>
+        `,
+        hint: "丸いドラム窓の上に指を置いて、円を描くようにくるくると回してみましょう。水しぶきとともに黒い「よごれ」の文字が洗い流されて、白い5文字だけが残ります！"
+      },
+      {
+        id: 5,
+        title: "第5の謎",
+        answerHiragana: "おふろ",
+        acceptedAnswers: ["おふろ", "オフロ", "お風呂", "ふろ"],
+        qrText: "お風呂",
+        bonusPositionLabel: "5つ目の文字",
+        bonusChar: "な",
+        question: "湯船のお湯を「40℃」に温めると、湯気で鏡に答えが浮かび上がるようだ。しかし、ここには温度を変えるつまみが見当たらない…？",
+        visualHtml: `
+          <div class="p5-bath-scene" id="p5-bath-scene">
+            <div class="p5-thermo-panel">
+              <span style="color:#cbd5e1;">🌡️ 現在の設定温度</span>
+              <span id="p5-temp-display" style="color:#38bdf8;">0℃</span>
+            </div>
+
+            <!-- 鏡エリア -->
+            <div class="p5-mirror-frame" id="p5-mirror-frame">
+              <!-- JSで温度状態に応じて描画 -->
+            </div>
+
+            <!-- 浴槽エリア -->
+            <div class="p5-tub-rim">
+              <div class="p5-tub-water" id="p5-tub-water">
+                <!-- JSで温度状態に応じて描画 -->
+              </div>
+            </div>
+
+            <div class="p5-tub-status-msg" id="p5-tub-status-msg"></div>
+          </div>
+        `,
+        hint: "この画面には温度スライダーがありませんが、実は「第1の謎」にあった温度スライダーの設定温度がここにも連動しています！第1の謎に戻ってスライダーを一番右の「40℃（熱い）」にしてから、もう一度第5の謎を見てみましょう！"
+      },
+      {
+        id: 6,
+        title: "第6の謎",
+        answerHiragana: "げんかん",
+        acceptedAnswers: ["げんかん", "ゲンカン", "玄関"],
+        qrText: "玄関",
+        bonusPositionLabel: "1つ目の文字（6文字目）",
+        bonusChar: "か",
+        question: "重厚なドアにカギがかかっている。カギをドラッグしてカギ穴に差し込み、指で「カチャッ」と回して扉を開けよう！",
+        visualHtml: `
+          <div class="p6-stage" id="p6-stage">
+            <div class="p6-doorway-frame" id="p6-doorway-frame">
+              <!-- ドアの奥（玄関マット） -->
+              <div class="p6-interior-floor">
+                <div class="p6-interior-light">✨ DOOR UNLOCKED! ✨</div>
+                <div class="p6-doormat">
+                  <div class="p6-doormat-sub">WELCOME MAT</div>
+                  <div class="p6-doormat-chars">
+                    <div class="p6-mat-char">げ</div>
+                    <div class="p6-mat-char">ん</div>
+                    <div class="p6-mat-char">か</div>
+                    <div class="p6-mat-char">ん</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 左右の重厚なドア -->
+              <div class="p6-door-leaf left"></div>
+              <div class="p6-door-leaf right"></div>
+
+              <!-- 中央のカギ穴プレート -->
+              <div class="p6-keyhole-plate" id="p6-keyhole-plate">
+                <div class="p6-keyhole-slot"></div>
+                <div class="p6-inserted-key" id="p6-inserted-key">🔑</div>
+              </div>
+            </div>
+
+            <!-- カギトレイ＆操作ガイド -->
+            <div class="p6-key-tray" id="p6-key-tray">
+              <div class="p6-draggable-key" id="p6-draggable-key">🔑</div>
+              <div class="p6-status-text" id="p6-status-text">
+                ①「🔑 カギ」を指でドラッグして、ドア中央のカギ穴に差し込もう！
+              </div>
+            </div>
+          </div>
+        `,
+        hint: "まず下の「🔑 カギ」を指で押さえたままドア中央の金色のカギ穴まで動かして差し込みます。差し込んだら、カギ穴の上で指を右回り（時計回り）に動かしてカチャッと回すとドアが開き、玄関マットの文字が現れます！"
+      }
+    ];
+
+    const STORAGE_KEY = "nazo_quest_2026_unlocked";
+    let unlockedIds = loadProgress();
+    let currentPuzzleIndex = 0;
+    let sharedTemp = 28; // 第1の謎と第5の謎で連動する設定温度（初期値28℃、第1の謎を解くと0℃になる）
+
+    // Scanner state
+    let videoStream = null;
+    let scanAnimFrame = null;
+    let isScannerOpen = false;
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(unlockedIds));
+      } catch (e) {}
+    }
+
+    function isUnlocked(puzzleId) {
+      return unlockedIds.includes(puzzleId);
+    }
+
+    // =========================================================================
+    // UI 描画
+    // =========================================================================
+    function renderAll() {
+      renderBonusSlots();
+      renderPuzzleTabs();
+      renderActivePuzzleCard();
+    }
+
+    function renderBonusSlots() {
+      const container = document.getElementById("bonus-slots-container");
+      const progressText = document.getElementById("bonus-progress-text");
+      const banner = document.getElementById("bonus-complete-banner");
+
+      progressText.textContent = `解放済み: ${unlockedIds.length} / ${PUZZLES.length}`;
+
+      container.innerHTML = PUZZLES.map((p, idx) => {
+        const solved = isUnlocked(p.id);
+        return `
+          <div class="bonus-slot ${solved ? "unlocked" : ""}" onclick="selectPuzzle(${idx})">
+            <span class="bonus-slot-num">${p.id}</span>
+            <span class="bonus-slot-char">${solved ? p.bonusChar : "？"}</span>
+          </div>
+        `;
+      }).join("");
+
+      if (unlockedIds.length === PUZZLES.length) {
+        banner.classList.add("show");
+      } else {
+        banner.classList.remove("show");
+      }
+    }
+
+    function renderPuzzleTabs() {
+      const container = document.getElementById("puzzle-tabs-container");
+      container.innerHTML = PUZZLES.map((p, idx) => {
+        const solved = isUnlocked(p.id);
+        const active = idx === currentPuzzleIndex;
+        return `
+          <button
+            type="button"
+            class="puzzle-tab ${active ? "active" : ""} ${solved ? "solved" : ""}"
+            onclick="selectPuzzle(${idx})"
+          >
+            <span class="puzzle-tab-label">${p.title}</span>
+            <span class="puzzle-tab-status">${solved ? `解放「${p.bonusChar}」✓` : "未クリア"}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderActivePuzzleCard() {
+      const p = PUZZLES[currentPuzzleIndex];
+      const solved = isUnlocked(p.id);
+
+      document.getElementById("card-badge").textContent = p.title;
+      const statusEl = document.getElementById("card-status");
+      statusEl.textContent = solved ? `正解済み（ボーナス文字「${p.bonusChar}」）` : "未解放";
+      statusEl.className = `puzzle-solved-badge ${solved ? "is-solved" : ""}`;
+
+      document.getElementById("card-question").textContent = p.question;
+      document.getElementById("card-visual").innerHTML = p.visualHtml;
+
+      if (p.id === 1) {
+        clearP2Timers();
+        const slider = document.getElementById("p1-temp-slider");
+        if (slider) slider.value = String(sharedTemp);
+        updateP1Temp(sharedTemp);
+      } else if (p.id === 2) {
+        clearP2Timers();
+        p2PowerOn = false;
+        p2Step = 0;
+        p2GameOver = false;
+        renderP2MonitorState();
+      } else if (p.id === 3) {
+        clearP2Timers();
+        p3Rotated = false;
+      } else if (p.id === 4) {
+        clearP2Timers();
+        initP4Washer();
+      } else if (p.id === 5) {
+        clearP2Timers();
+        renderP5BathState();
+      } else if (p.id === 6) {
+        clearP2Timers();
+        initP6DoorLock();
+      } else {
+        clearP2Timers();
+      }
+
+      // Reset hint
+      const hintEl = document.getElementById("card-hint");
+      hintEl.className = "hint-box";
+      hintEl.textContent = `💡 ヒント：${p.hint}`;
+
+      // Unlocked detail box
+      const unlockedBox = document.getElementById("card-unlocked-info");
+      if (solved) {
+        unlockedBox.classList.add("show");
+        document.getElementById("card-unlocked-answer").textContent =
+          `⭕ 正解！ 答えは「${p.answerHiragana}」（QR：${p.qrText}）`;
+        document.getElementById("card-unlocked-char").textContent = p.bonusChar;
+        document.getElementById("card-unlocked-desc").textContent =
+          `クリアボーナスとして${p.bonusPositionLabel}「${p.bonusChar}」を解放済み！`;
+      } else {
+        unlockedBox.classList.remove("show");
+      }
+    }
+
+    function selectPuzzle(index) {
+      currentPuzzleIndex = index;
+      renderAll();
+    }
+
+    function toggleHint() {
+      const hintEl = document.getElementById("card-hint");
+      hintEl.classList.toggle("show");
+    }
+
+    // 第1の謎：温度スライダーによる背景色と同化文字の変化（第5の謎とも温度連動）
+    function updateP1Temp(val) {
+      const temp = Number(val);
+      sharedTemp = temp;
+      const screen = document.getElementById("p1-thermo-screen");
+      const badge = document.getElementById("p1-temp-badge");
+      const grid = document.getElementById("p1-char-grid");
+      if (!screen || !badge || !grid) return;
+
+      const t = Math.max(0, Math.min(1, temp / 40)); // 0 (0℃:冷たい) 〜 1 (40℃:熱い)
+
+      // 背景色: 0℃で深い氷青 rgb(12, 74, 110) 〜 40℃で灼熱の赤 rgb(185, 28, 28)
+      const bgR = Math.round(12 + (185 - 12) * t);
+      const bgG = Math.round(74 + (28 - 74) * t);
+      const bgB = Math.round(110 + (28 - 110) * t);
+      const bgColor = `rgb(${bgR}, ${bgG}, ${bgB})`;
+
+      screen.style.backgroundColor = bgColor;
+      if (temp === 0) {
+        screen.style.borderColor = "#38bdf8";
+        screen.style.boxShadow = "0 0 20px rgba(56, 189, 248, 0.45)";
+        badge.textContent = `❄️ 設定温度：0℃（冷却完了！）`;
+      } else {
+        screen.style.borderColor = "rgba(255, 255, 255, 0.18)";
+        screen.style.boxShadow = "none";
+        badge.textContent = `🌡️ 設定温度：${temp}℃`;
+      }
+
+      // ダミー文字: 温かいときは見えているが、0℃に近づくと背景色と同化して消える
+      const decoyR = Math.round(bgR + (254 - bgR) * t);
+      const decoyG = Math.round(bgG + (226 - bgG) * t);
+      const decoyB = Math.round(bgB + (226 - bgB) * t);
+      const decoyColor = `rgb(${decoyR}, ${decoyG}, ${decoyB})`;
+
+      // 秘密の文字「れいぞうこ」: 通常時は背景色と完全に同化しており、0℃側に振り切ると浮かび上がる
+      let secretFactor = 0;
+      if (temp <= 6) {
+        secretFactor = Math.pow((6 - temp) / 6, 1.5);
+      }
+      const secR = Math.round(bgR + (224 - bgR) * secretFactor);
+      const secG = Math.round(bgG + (247 - bgG) * secretFactor);
+      const secB = Math.round(bgB + (254 - bgB) * secretFactor);
+      const secretColor = `rgb(${secR}, ${secG}, ${secB})`;
+
+      const cells = grid.querySelectorAll(".p1-char-cell");
+      cells.forEach((cell) => {
+        const role = cell.getAttribute("data-role");
+        if (role === "secret") {
+          cell.style.color = secretColor;
+          cell.style.backgroundColor =
+            temp === 0 ? "rgba(56, 189, 248, 0.22)" : "transparent";
+          cell.style.boxShadow =
+            temp === 0 ? "inset 0 0 8px rgba(186, 230, 253, 0.4)" : "none";
+        } else {
+          cell.style.color = decoyColor;
+          cell.style.backgroundColor = "transparent";
+          cell.style.boxShadow = "none";
+        }
+      });
+    }
+
+    // 第2の謎：ホラーTV＆リモコン仕掛け（女性の語りかけ・1文字ずつ表示・接近カウントダウン・電源OFF残像）
+    const P2_WOMAN_SVG = `
+      <svg width="46" height="46" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block; margin:0 auto;">
+        <!-- 長い黒髪のシルエット -->
+        <path d="M32 6C17 6 10 18 9 36C8 48 6 58 6 62H58C58 58 56 48 55 36C54 18 47 6 32 6Z" fill="#090d16" stroke="#dc2626" stroke-width="1.5" stroke-opacity="0.6"/>
+        <!-- 顔の輪郭（前髪の隙間） -->
+        <path d="M23 26C25 22 28 24 32 24C36 24 39 22 41 26C41 35 37 42 32 42C27 42 23 35 23 26Z" fill="#cbd5e1" fill-opacity="0.85"/>
+        <!-- 前髪の垂れ -->
+        <path d="M22 18L26 32L29 21L32 35L35 21L38 31L42 18" fill="#090d16"/>
+        <!-- 不気味に光る赤い目 -->
+        <circle cx="27.5" cy="30" r="1.8" fill="#ef4444"/>
+        <circle cx="36.5" cy="30" r="1.8" fill="#ef4444"/>
+      </svg>
+    `;
+
+    const P2_SEQUENCE = [
+      {
+        type: "ch",
+        value: 5,
+        segments: [
+          { text: "……ねえ。\n" },
+          { text: "……聞こえる？\n" },
+          { text: "私の声が聞こえるなら『5』のチャンネルに変えて…", color: "#fca5a5" }
+        ]
+      },
+      {
+        type: "color",
+        value: "yellow",
+        segments: [
+          { text: "……ありがとう。\n" },
+          { text: "……まだ、ちょっと遠いみたい…。\n" },
+          { text: "『" },
+          { text: "黄色い", color: "#facc15", bold: true },
+          { text: "』灯りを付けて場所を教えてくれる？" }
+        ]
+      },
+      {
+        type: "power",
+        value: "off",
+        segments: [
+          { text: "……見つけた。\n", color: "#fca5a5", delay: 80 },
+          { text: "見つけた。見つけた。ミツケタ。ミツケタ。\n", color: "#f87171", delay: 50 },
+          { text: "ﾐﾂｹﾀﾐﾂｹﾀﾐﾂｹﾀﾐﾂｹﾀﾐﾂｹﾀﾐﾂｹﾀﾐﾂｹﾀﾐﾂｹﾀ", color: "#ef4444", bold: true, delay: 28 }
+        ]
+      }
+    ];
+
+    let p2PowerOn = false;
+    let p2Step = 0;
+    let p2GameOver = false;
+    let p2TypewriterTimer = null;
+    let p2ApproachInterval = null;
+    let p2ApproachRemaining = 0;
+
+    function clearP2Timers() {
+      if (p2TypewriterTimer) {
+        clearTimeout(p2TypewriterTimer);
+        p2TypewriterTimer = null;
+      }
+      if (p2ApproachInterval) {
+        clearInterval(p2ApproachInterval);
+        p2ApproachInterval = null;
+      }
+    }
+
+    function flashP2IrLed() {
+      const irLed = document.getElementById("p2-ir-led");
+      if (irLed) {
+        irLed.classList.add("flash");
+        setTimeout(() => irLed.classList.remove("flash"), 180);
+      }
+    }
+
+    // 1文字ずつ「たらたらと」不気味に表示するタイプライター関数
+    function startP2Typewriter(segments, targetId) {
+      if (p2TypewriterTimer) {
+        clearTimeout(p2TypewriterTimer);
+        p2TypewriterTimer = null;
+      }
+
+      const chars = [];
+      segments.forEach((seg) => {
+        for (const ch of seg.text) {
+          chars.push({
+            ch,
+            color: seg.color || null,
+            bold: Boolean(seg.bold),
+            customDelay: seg.delay || null
+          });
+        }
+      });
+
+      let idx = 0;
+      let htmlAcc = "";
+
+      function stepChar() {
+        const el = document.getElementById(targetId);
+        if (!el) return;
+
+        if (idx >= chars.length) {
+          el.innerHTML = htmlAcc;
+          return;
+        }
+
+        const item = chars[idx];
+        idx++;
+
+        if (item.ch === "\n") {
+          htmlAcc += "<br />";
+        } else if (item.color || item.bold) {
+          const styleStr =
+            (item.color ? `color:${item.color};` : "") +
+            (item.bold ? "font-weight:900;text-decoration:underline;" : "");
+          htmlAcc += `<span style="${styleStr}">${item.ch}</span>`;
+        } else {
+          htmlAcc += item.ch;
+        }
+
+        el.innerHTML = htmlAcc + '<span class="p2-type-cursor"></span>';
+
+        // 「…」や改行では少しタメを作って、たらたらと不気味に表示する
+        let delay = item.customDelay || 85;
+        if (!item.customDelay) {
+          if (item.ch === "…") delay = 190;
+          else if (item.ch === "\n") delay = 320;
+          else if (item.ch === "、" || item.ch === "。" || item.ch === "？") delay = 240;
+        }
+
+        p2TypewriterTimer = setTimeout(stepChar, delay);
+      }
+
+      stepChar();
+    }
+
+    // 第3問（2問目正解後）：TVの中から徐々に近づいてくるホラー演出＆時間制限
+    function startP2HorrorApproach() {
+      if (p2ApproachInterval) {
+        clearInterval(p2ApproachInterval);
+        p2ApproachInterval = null;
+      }
+
+      p2ApproachRemaining = 8; // 8秒以内に電源を消さないとゲームオーバー
+      const entityEl = document.getElementById("p2-creeping-entity");
+      const msgEl = document.getElementById("p2-tv-message");
+
+      p2ApproachInterval = setInterval(() => {
+        if (!p2PowerOn || p2Step !== 2) {
+          clearInterval(p2ApproachInterval);
+          p2ApproachInterval = null;
+          return;
+        }
+
+        p2ApproachRemaining--;
+        const progress = (8 - p2ApproachRemaining) / 8; // 0.0 -> 1.0
+        const scaleVal = 0.7 + progress * 2.1; // 徐々に大きく迫ってくる
+
+        if (entityEl) {
+          entityEl.style.transform = `scale(${scaleVal.toFixed(2)})`;
+        }
+        if (msgEl) {
+          msgEl.style.color = "#ef4444";
+          msgEl.textContent = `⚠️ 画面の中の女が近づいてくる…！ 残り ${p2ApproachRemaining} 秒`;
+        }
+
+        if (p2ApproachRemaining <= 0) {
+          clearInterval(p2ApproachInterval);
+          p2ApproachInterval = null;
+          triggerP2StaticGameOver();
+        }
+      }, 1000);
+    }
+
+    function triggerP2StaticGameOver() {
+      clearP2Timers();
+      p2GameOver = true;
+      p2Step = 0;
+
+      const monitor = document.getElementById("p2-tv-monitor");
+      const screenBody = document.getElementById("p2-tv-screen-body");
+      const msgEl = document.getElementById("p2-tv-message");
+      const chIndicator = document.getElementById("p2-ch-indicator");
+      if (!monitor || !screenBody || !msgEl) return;
+
+      monitor.classList.remove("horror-approach", "cleared", "power-off");
+      monitor.classList.add("error-noise");
+      if (chIndicator) chIndicator.textContent = "NO SIGNAL";
+
+      screenBody.style.background = "rgba(0, 0, 0, 0.75)";
+      screenBody.style.borderColor = "#ef4444";
+      screenBody.innerHTML = `
+        <div style="font-size:18px; font-weight:900; color:#ef4444; letter-spacing:0.08em;">
+          ⚡ GAME OVER（砂嵐）
+        </div>
+        <div style="font-size:12px; color:#fca5a5; line-height:1.5;">
+          時間内にテレビを消せなかった…！<br />
+          （「⏻ 電源」を押して最初からやり直し）
+        </div>
+      `;
+      msgEl.style.color = "#fca5a5";
+      msgEl.textContent = "ザーーーーーッ……（砂嵐が鳴り響いている）";
+    }
+
+    function pressP2Power() {
+      flashP2IrLed();
+      clearP2Timers();
+
+      if (!p2PowerOn) {
+        // 電源OFF状態から電源ONで第1問開始
+        p2PowerOn = true;
+        p2GameOver = false;
+        p2Step = 0;
+        renderP2MonitorState(null, null);
+      } else if (p2GameOver) {
+        // ゲームオーバー（砂嵐）時に電源ボタンを押すと一旦真っ暗に消える
+        p2PowerOn = false;
+        p2GameOver = false;
+        p2Step = 0;
+        renderP2MonitorState(null, null);
+      } else {
+        // 第3問（2問目正解後の接近中：p2Step === 2）に時間内で電源ボタンを押すと残像クリア！
+        const expected = P2_SEQUENCE[p2Step];
+        if (expected && expected.type === "power") {
+          p2PowerOn = false;
+          p2GameOver = false;
+          p2Step = P2_SEQUENCE.length; // クリア状態
+          renderP2MonitorState("電源OFF", true);
+        } else {
+          // 1・2問目の途中で電源ボタンを押すと画面が真っ暗にリセットされる
+          p2PowerOn = false;
+          p2GameOver = false;
+          p2Step = 0;
+          renderP2MonitorState(null, null);
+        }
+      }
+    }
+
+    function pressP2Channel(ch) {
+      flashP2IrLed();
+      const chGrid = document.getElementById("p2-channel-grid");
+      if (chGrid) {
+        const btn = chGrid.querySelector(`[data-ch="${ch}"]`);
+        if (btn) {
+          btn.classList.add("just-pressed");
+          setTimeout(() => btn.classList.remove("just-pressed"), 220);
+        }
+      }
+
+      if (!p2PowerOn || p2GameOver) return;
+      if (p2Step >= P2_SEQUENCE.length) return;
+
+      // 接近中（第3問）にチャンネルボタンを押した場合は間に合わず砂嵐ゲームオーバー
+      if (p2Step === 2) {
+        triggerP2StaticGameOver();
+        return;
+      }
+
+      clearP2Timers();
+
+      const chIndicator = document.getElementById("p2-ch-indicator");
+      if (chIndicator) {
+        chIndicator.textContent = `地上D CH ${ch}`;
+      }
+
+      const expected = P2_SEQUENCE[p2Step];
+      if (expected.type === "ch" && ch === expected.value) {
+        p2Step++;
+        renderP2MonitorState(`CH ${ch}`, true);
+      } else {
+        p2Step = 0;
+        renderP2MonitorState(`CH ${ch}`, false);
+      }
+    }
+
+    function pressP2Color(colorName) {
+      flashP2IrLed();
+      if (!p2PowerOn || p2GameOver) return;
+      if (p2Step >= P2_SEQUENCE.length) return;
+
+      if (p2Step === 2) {
+        triggerP2StaticGameOver();
+        return;
+      }
+
+      clearP2Timers();
+
+      const colorLabels = { blue: "青ボタン", red: "赤ボタン", green: "緑ボタン", yellow: "黄ボタン" };
+      const expected = P2_SEQUENCE[p2Step];
+      if (expected.type === "color" && colorName === expected.value) {
+        p2Step++;
+        renderP2MonitorState(colorLabels[colorName], true);
+      } else {
+        p2Step = 0;
+        renderP2MonitorState(colorLabels[colorName], false);
+      }
+    }
+
+    function renderP2MonitorState(lastInputLabel = null, wasCorrect = null) {
+      const monitor = document.getElementById("p2-tv-monitor");
+      const topbar = document.getElementById("p2-tv-topbar");
+      const dotsContainer = document.getElementById("p2-tv-dots");
+      const screenBody = document.getElementById("p2-tv-screen-body");
+      const msgEl = document.getElementById("p2-tv-message");
+      const chIndicator = document.getElementById("p2-ch-indicator");
+      if (!monitor || !topbar || !dotsContainer || !screenBody || !msgEl) return;
+
+      clearP2Timers();
+      monitor.classList.remove("cleared", "error-noise", "power-off", "horror-approach");
+
+      // 時間内に電源を消してクリアした場合：消えた黒いブラウン管画面にうっすら残像で「テレビ台」が浮かび上がる
+      if (!p2PowerOn && p2Step === P2_SEQUENCE.length) {
+        monitor.classList.add("power-off");
+        topbar.style.visibility = "hidden";
+        screenBody.style.background = "transparent";
+        screenBody.style.borderColor = "transparent";
+        screenBody.innerHTML = `
+          <div class="p2-afterimage-wrap">
+            <div style="font-size:10px; color:rgba(110, 231, 183, 0.5); margin-bottom:4px;">
+              ― 暗闇のブラウン管に浮かび上がった残像 ―
+            </div>
+            <div class="p2-afterimage-text">テレビ台</div>
+            <div class="p2-afterimage-sub">（てれびだい）</div>
+          </div>
+        `;
+        msgEl.style.color = "#6ee7b7";
+        msgEl.textContent = "✨ 危機一髪！消えた画面に答えの残像が浮かび上がった！";
+        return;
+      }
+
+      // 通常の電源OFF（真っ暗リセット状態）
+      if (!p2PowerOn) {
+        monitor.classList.add("power-off");
+        topbar.style.visibility = "hidden";
+        screenBody.style.background = "transparent";
+        screenBody.style.borderColor = "transparent";
+        screenBody.innerHTML = `
+          <div style="font-size:12px; color:#475569; font-weight:700;">
+            （画面は真っ暗だ…リモコンの「⏻ 電源」を押そう）
+          </div>
+        `;
+        msgEl.style.color = "#475569";
+        msgEl.textContent = "POWER OFF";
+        return;
+      }
+
+      // 電源ON状態
+      topbar.style.visibility = "visible";
+      screenBody.style.background = "rgba(9, 13, 22, 0.82)";
+      screenBody.style.borderColor = "rgba(239, 68, 68, 0.25)";
+
+      if (lastInputLabel === null && chIndicator) {
+        chIndicator.textContent = "地上D CH --";
+      }
+
+      // 上部インジケータードット更新（全3問）
+      const dotEls = dotsContainer.querySelectorAll(".p2-tv-dot");
+      dotEls.forEach((dotEl, idx) => {
+        dotEl.className = "p2-tv-dot";
+        if (idx < p2Step) {
+          dotEl.classList.add("done");
+        } else if (idx === p2Step) {
+          dotEl.classList.add("current");
+        }
+      });
+
+      const currentItem = P2_SEQUENCE[p2Step];
+
+      // 2問目正解後（p2Step === 2）：TVの中から女性が徐々に近づいてくる演出
+      if (p2Step === 2) {
+        monitor.classList.add("horror-approach");
+        if (chIndicator) chIndicator.textContent = "CH 444";
+        screenBody.innerHTML = `
+          <div class="p2-creeping-entity" id="p2-creeping-entity" style="transform:scale(0.65);">${P2_WOMAN_SVG}</div>
+          <div class="p2-tv-hint-text" id="p2-typewriter-target" style="font-size:13px; min-height:54px; word-break:break-all;"></div>
+        `;
+        msgEl.style.color = "#ef4444";
+        msgEl.textContent = "⚠️ 画面の中の女が近づいてくる…！ 残り 8 秒";
+        startP2Typewriter(currentItem.segments, "p2-typewriter-target");
+        startP2HorrorApproach();
+        return;
+      }
+
+      // 第1問・第2問：画面の奥にいる女性の気配とともに1文字ずつたらたらと語りかける表示
+      const shadowScale = p2Step === 0 ? 0.35 : 0.5;
+      const shadowOpacity = p2Step === 0 ? 0.35 : 0.65;
+      screenBody.innerHTML = `
+        <div style="opacity:${shadowOpacity}; transform:scale(${shadowScale}); height:24px; display:flex; align-items:center; justify-content:center;">
+          ${P2_WOMAN_SVG}
+        </div>
+        <div class="p2-tv-hint-text" id="p2-typewriter-target" style="font-size:13.5px; min-height:60px;"></div>
+      `;
+
+      startP2Typewriter(currentItem.segments, "p2-typewriter-target");
+
+      if (wasCorrect === false) {
+        monitor.classList.add("error-noise");
+        msgEl.style.color = "#fca5a5";
+        msgEl.textContent = `⚡ ザーッ（砂嵐）… ${lastInputLabel} じゃないみたい…最初からやり直し`;
+      } else if (wasCorrect === true) {
+        msgEl.style.color = "#f87171";
+        msgEl.textContent = `……気配がさっきより近づいた気がする……`;
+      } else {
+        msgEl.style.color = "#94a3b8";
+        msgEl.textContent = "……テレビの奥から女性の声が聞こえる……";
+      }
+    }
+
+    // 第3の謎：「HAPPY」の「H」をタップで回転させて「N（NAPPY＝なっぴー）」に変える仕掛け
+    let p3Rotated = false;
+
+    function toggleP3RotateLetter() {
+      const tile = document.getElementById("p3-rotatable-tile");
+      const charEl = document.getElementById("p3-rotatable-char");
+      const bannerEl = document.getElementById("p3-reading-banner");
+      if (!tile || !charEl || !bannerEl) return;
+
+      p3Rotated = !p3Rotated;
+      if (p3Rotated) {
+        tile.classList.add("rotated");
+        charEl.textContent = "N";
+        bannerEl.classList.add("solved");
+        bannerEl.innerHTML = "✨ <strong>NAPPY（なっぴー）</strong> ✨";
+      } else {
+        tile.classList.remove("rotated");
+        charEl.textContent = "H";
+        bannerEl.classList.remove("solved");
+        bannerEl.textContent = "HAPPY（ハッピー ＝ 幸せ）";
+      }
+    }
+
+    // 第4の謎：ドラム式洗濯機の窓を指でくるくる回して汚れ文字を洗い流す仕掛け
+    let p4WashAmount = 0; // 0 〜 100
+    let p4DrumAngle = 0;
+    let p4IsDragging = false;
+    let p4LastAngle = null;
+    let p4SplashTimeout = null;
+
+    function initP4Washer() {
+      p4WashAmount = 0;
+      p4DrumAngle = 0;
+      p4IsDragging = false;
+      p4LastAngle = null;
+
+      const win = document.getElementById("p4-drum-window");
+      if (!win) return;
+
+      function getAngleFromCenter(clientX, clientY) {
+        const rect = win.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        return Math.atan2(clientY - cy, clientX - cx) * (180 / Math.PI);
+      }
+
+      function onStart(clientX, clientY) {
+        if (p4WashAmount >= 100) return;
+        p4IsDragging = true;
+        p4LastAngle = getAngleFromCenter(clientX, clientY);
+      }
+
+      function onMove(clientX, clientY) {
+        if (!p4IsDragging || p4WashAmount >= 100) return;
+        const currentAngle = getAngleFromCenter(clientX, clientY);
+        if (p4LastAngle !== null) {
+          let delta = currentAngle - p4LastAngle;
+          if (delta > 180) delta -= 360;
+          if (delta < -180) delta += 360;
+
+          const absDelta = Math.abs(delta);
+          if (absDelta > 0.5) {
+            p4DrumAngle += delta;
+            // 約2.5〜3回転（約950度分）くるくる回すと100%洗浄完了
+            p4WashAmount = Math.min(100, p4WashAmount + absDelta / 9.5);
+            updateP4Visuals();
+          }
+        }
+        p4LastAngle = currentAngle;
+      }
+
+      function onEnd() {
+        p4IsDragging = false;
+        p4LastAngle = null;
+      }
+
+      win.onpointerdown = (e) => {
+        e.preventDefault();
+        if (win.setPointerCapture) {
+          try { win.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        onStart(e.clientX, e.clientY);
+      };
+      win.onpointermove = (e) => {
+        if (!p4IsDragging) return;
+        e.preventDefault();
+        onMove(e.clientX, e.clientY);
+      };
+      win.onpointerup = onEnd;
+      win.onpointercancel = onEnd;
+    }
+
+    function updateP4Visuals() {
+      const inner = document.getElementById("p4-drum-inner");
+      const splash = document.getElementById("p4-splash-layer");
+      const progressEl = document.getElementById("p4-wash-progress");
+      const captionEl = document.getElementById("p4-guide-caption");
+      if (!inner || !splash || !progressEl || !captionEl) return;
+
+      const pct = Math.floor(p4WashAmount);
+      progressEl.textContent = `洗浄度：${pct}%`;
+
+      // 水しぶきエフェクト表示
+      splash.classList.add("active");
+      splash.style.transform = `rotate(${(p4DrumAngle * 1.3).toFixed(1)}deg)`;
+      if (p4SplashTimeout) clearTimeout(p4SplashTimeout);
+      p4SplashTimeout = setTimeout(() => {
+        if (splash) splash.classList.remove("active");
+      }, 280);
+
+      const dirtItems = inner.querySelectorAll('[data-role="dirt"]');
+      const cleanItems = inner.querySelectorAll('[data-role="clean"]');
+
+      if (pct >= 100) {
+        // 100%完了時：ドラムが正面に戻り、汚れ文字が完全に消えて白い「せんたくき」だけが残る
+        inner.style.transition = "transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)";
+        inner.style.transform = "rotate(0deg)";
+        dirtItems.forEach((el) => {
+          el.style.opacity = "0";
+          el.style.transform = "scale(0)";
+        });
+        cleanItems.forEach((el) => {
+          el.style.transform = "rotate(0deg)";
+          el.classList.add("sparkle");
+        });
+        captionEl.style.color = "#0284c7";
+        captionEl.textContent = "✨ 洗濯完了！真っ白な5文字が現れました！";
+      } else {
+        inner.style.transition = "none";
+        inner.style.transform = `rotate(${p4DrumAngle.toFixed(1)}deg)`;
+        const remainRatio = Math.max(0, 1 - p4WashAmount / 100);
+        dirtItems.forEach((el) => {
+          el.style.opacity = remainRatio.toFixed(2);
+          el.style.transform = `rotate(${(-p4DrumAngle).toFixed(1)}deg) scale(${(0.4 + 0.6 * remainRatio).toFixed(2)})`;
+        });
+        cleanItems.forEach((el) => {
+          el.style.transform = `rotate(${(-p4DrumAngle).toFixed(1)}deg)`;
+        });
+        captionEl.textContent = "🫧 ゴシゴシ洗浄中…もっとくるくる回そう！";
+      }
+    }
+
+    // 第5の謎：第1の謎の設定温度（sharedTemp）と連動するお風呂演出
+    function renderP5BathState() {
+      const scene = document.getElementById("p5-bath-scene");
+      const tempDisplay = document.getElementById("p5-temp-display");
+      const mirror = document.getElementById("p5-mirror-frame");
+      const tubWater = document.getElementById("p5-tub-water");
+      const statusMsg = document.getElementById("p5-tub-status-msg");
+      if (!scene || !tempDisplay || !mirror || !tubWater || !statusMsg) return;
+
+      scene.classList.remove("frozen", "hot-steam");
+      tempDisplay.textContent = `${sharedTemp}℃`;
+
+      if (sharedTemp <= 5) {
+        // 0℃（5℃以下）：カチカチに凍っている演出
+        scene.classList.add("frozen");
+        tempDisplay.style.color = "#38bdf8";
+        mirror.innerHTML = `
+          <div style="font-size:28px; margin-bottom:4px;">🧊❄️🧊</div>
+          <div style="font-size:12px; font-weight:900; color:#e0f2fe;">
+            鏡も氷りついて何も見えない…
+          </div>
+        `;
+        tubWater.style.background =
+          "repeating-linear-gradient(135deg, #bae6fd 0px, #bae6fd 10px, #7dd3fc 10px, #7dd3fc 20px)";
+        tubWater.style.color = "#0c4a6e";
+        tubWater.innerHTML = "❄️ カチカチに凍っている（氷） ❄️";
+        statusMsg.style.color = "#bae6fd";
+        statusMsg.innerHTML =
+          `🥶 設定温度が「<strong>${sharedTemp}℃</strong>」のままなので湯船が凍りついています！<br />` +
+          `どこかで温度を「<strong>40℃</strong>」に上げられないでしょうか…？`;
+      } else if (sharedTemp >= 40) {
+        // 40℃：お湯が温まり、湯気で鏡に「おふろ」の答えが浮かび上がる演出
+        scene.classList.add("hot-steam");
+        tempDisplay.style.color = "#fb923c";
+        mirror.innerHTML = `
+          <div style="font-size:11px; font-weight:800; color:#9a3412; margin-bottom:6px;">
+            ♨️ 湯気で鏡に文字が浮かび上がった！
+          </div>
+          <div class="p5-steam-chars">
+            <div class="p5-steam-char">お</div>
+            <div class="p5-steam-char">ふ</div>
+            <div class="p5-steam-char">ろ</div>
+          </div>
+        `;
+        tubWater.style.background =
+          "linear-gradient(180deg, #38bdf8 0%, #0284c7 100%)";
+        tubWater.style.color = "#ffffff";
+        tubWater.innerHTML = "♨️ ポカポカのお湯（40℃） ♨️";
+        statusMsg.style.color = "#fed7aa";
+        statusMsg.innerHTML =
+          "✨ 40℃のお湯で湯気が立ち込め、鏡に「<strong>おふろ</strong>」の文字が浮かび上がりました！";
+      } else {
+        // 6℃〜39℃：氷は溶けたがまだぬるい状態
+        tempDisplay.style.color = "#fbbf24";
+        mirror.innerHTML = `
+          <div style="font-size:24px; margin-bottom:4px;">💧</div>
+          <div style="font-size:12px; font-weight:700; color:#cbd5e1;">
+            まだ湯気が立たず、鏡には何も映らない…
+          </div>
+        `;
+        tubWater.style.background =
+          "linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%)";
+        tubWater.style.color = "#e0f2fe";
+        tubWater.innerHTML = `💧 ぬるま湯（${sharedTemp}℃）`;
+        statusMsg.style.color = "#fde68a";
+        statusMsg.innerHTML =
+          `現在「<strong>${sharedTemp}℃</strong>」です。湯気を出すには一番熱い「<strong>40℃</strong>」まで温度を上げる必要があります！`;
+      }
+    }
+
+    // 第6の謎：カギをカギ穴へドラッグして差し込み、指で回してドアを開ける仕掛け
+    let p6State = "locked"; // "locked" -> "inserted" -> "opened"
+    let p6KeyTurnAngle = 0;
+
+    function initP6DoorLock() {
+      p6State = "locked";
+      p6KeyTurnAngle = 0;
+
+      const doorway = document.getElementById("p6-doorway-frame");
+      const keyhole = document.getElementById("p6-keyhole-plate");
+      const insertedKey = document.getElementById("p6-inserted-key");
+      const dragKey = document.getElementById("p6-draggable-key");
+      const statusText = document.getElementById("p6-status-text");
+      if (!doorway || !keyhole || !insertedKey || !dragKey || !statusText) return;
+
+      // Step 1: カギをドラッグしてカギ穴に差し込む
+      let isDraggingKey = false;
+      let startX = 0;
+      let startY = 0;
+
+      dragKey.onpointerdown = (e) => {
+        if (p6State !== "locked") return;
+        e.preventDefault();
+        isDraggingKey = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        dragKey.style.transition = "none";
+        if (dragKey.setPointerCapture) {
+          try { dragKey.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+      };
+
+      dragKey.onpointermove = (e) => {
+        if (!isDraggingKey || p6State !== "locked") return;
+        e.preventDefault();
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        dragKey.style.transform = `translate(${dx}px, ${dy}px) scale(1.12)`;
+
+        // カギ穴との距離判定
+        const keyRect = dragKey.getBoundingClientRect();
+        const holeRect = keyhole.getBoundingClientRect();
+        const kx = keyRect.left + keyRect.width / 2;
+        const ky = keyRect.top + keyRect.height / 2;
+        const hx = holeRect.left + holeRect.width / 2;
+        const hy = holeRect.top + holeRect.height / 2;
+        const dist = Math.hypot(kx - hx, ky - hy);
+
+        if (dist < 44) {
+          // カギ穴に差し込まれた！
+          isDraggingKey = false;
+          p6State = "inserted";
+          dragKey.style.display = "none";
+          keyhole.classList.add("ready-turn");
+          insertedKey.style.transform = "rotate(0deg)";
+          statusText.style.color = "#38bdf8";
+          statusText.innerHTML =
+            "② カギが差し込まれた！<br />中央のカギを指でぐるっと回して「カチャッ」と解錠しよう！";
+        }
+      };
+
+      const endKeyDrag = () => {
+        if (!isDraggingKey) return;
+        isDraggingKey = false;
+        if (p6State === "locked") {
+          dragKey.style.transition = "transform 0.25s ease";
+          dragKey.style.transform = "translate(0px, 0px)";
+        }
+      };
+
+      dragKey.onpointerup = endKeyDrag;
+      dragKey.onpointercancel = endKeyDrag;
+
+      // Step 2: 差し込まれたカギを指で回して解錠する
+      let isTurning = false;
+      let lastAngle = null;
+      let turnStartX = 0;
+
+      function getHoleAngle(clientX, clientY) {
+        const rect = keyhole.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        return Math.atan2(clientY - cy, clientX - cx) * (180 / Math.PI);
+      }
+
+      keyhole.onpointerdown = (e) => {
+        if (p6State !== "inserted") return;
+        e.preventDefault();
+        isTurning = true;
+        turnStartX = e.clientX;
+        lastAngle = getHoleAngle(e.clientX, e.clientY);
+        if (keyhole.setPointerCapture) {
+          try { keyhole.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+      };
+
+      keyhole.onpointermove = (e) => {
+        if (!isTurning || p6State !== "inserted") return;
+        e.preventDefault();
+
+        const currentAngle = getHoleAngle(e.clientX, e.clientY);
+        let delta = 0;
+        if (lastAngle !== null) {
+          delta = currentAngle - lastAngle;
+          if (delta > 180) delta -= 360;
+          if (delta < -180) delta += 360;
+        }
+        lastAngle = currentAngle;
+
+        // 円運動または横スワイプでもスムーズに回るように補助
+        const swipeBonus = Math.abs(e.clientX - turnStartX) * 0.35;
+        turnStartX = e.clientX;
+
+        p6KeyTurnAngle = Math.min(90, p6KeyTurnAngle + Math.abs(delta) + swipeBonus);
+        insertedKey.style.transform = `rotate(${p6KeyTurnAngle.toFixed(0)}deg)`;
+
+        if (p6KeyTurnAngle >= 85) {
+          isTurning = false;
+          unlockAndOpenP6Door();
+        }
+      };
+
+      keyhole.onpointerup = () => {
+        isTurning = false;
+        lastAngle = null;
+      };
+      keyhole.onpointercancel = () => {
+        isTurning = false;
+        lastAngle = null;
+      };
+    }
+
+    function unlockAndOpenP6Door() {
+      if (p6State === "opened") return;
+      p6State = "opened";
+
+      const doorway = document.getElementById("p6-doorway-frame");
+      const insertedKey = document.getElementById("p6-inserted-key");
+      const statusText = document.getElementById("p6-status-text");
+      if (!doorway || !insertedKey || !statusText) return;
+
+      insertedKey.style.transform = "rotate(90deg)";
+      statusText.style.color = "#fde68a";
+      statusText.innerHTML = "🔓 カチャッ！鍵が開いた…！";
+
+      setTimeout(() => {
+        doorway.classList.add("open");
+        statusText.style.color = "#6ee7b7";
+        statusText.innerHTML =
+          "✨ ドアが開き、足元の玄関マットに「<strong>げんかん</strong>」の文字が現れました！";
+      }, 380);
+    }
+
+    function normalizeText(str) {
+      return (str || "").trim().replace(/\s+/g, "");
+    }
+
+    // =========================================================================
+    // QRコード読み取り処理（カメラ・UTF-8/Shift-JIS対応）
+    // =========================================================================
+    async function openScannerModal() {
+      const p = PUZZLES[currentPuzzleIndex];
+      const modal = document.getElementById("scanner-modal");
+      const statusMsg = document.getElementById("scanner-status-msg");
+      document.getElementById("scanner-modal-title").textContent =
+        `📷 ${p.title} のQRコード読み取り`;
+      document.getElementById("scanner-modal-desc").textContent =
+        `${p.title}の答えとなる場所にあるQRコードを枠内に映してください`;
+
+      modal.classList.add("active");
+      isScannerOpen = true;
+      statusMsg.style.color = "#fbbf24";
+      statusMsg.textContent = "カメラを起動しています...";
+
+      const video = document.getElementById("qr-video");
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        statusMsg.style.color = "#fca5a5";
+        statusMsg.textContent = "このブラウザではカメラを起動できません。";
+        return;
+      }
+
+      try {
+        videoStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+        video.srcObject = videoStream;
+        await video.play();
+        statusMsg.style.color = "#fbbf24";
+        statusMsg.textContent = "QRコードを枠内に映してください...";
+        requestAnimationFrame(scanVideoFrame);
+      } catch (err) {
+        statusMsg.style.color = "#fca5a5";
+        statusMsg.textContent = "カメラへのアクセスを許可してください。";
+      }
+    }
+
+    function closeScannerModal() {
+      isScannerOpen = false;
+      const modal = document.getElementById("scanner-modal");
+      modal.classList.remove("active");
+
+      if (scanAnimFrame) {
+        cancelAnimationFrame(scanAnimFrame);
+        scanAnimFrame = null;
+      }
+      if (videoStream) {
+        videoStream.getTracks().forEach((track) => track.stop());
+        videoStream = null;
+      }
+    }
+
+    function decodeQrBytes(code) {
+      const candidates = [];
+      if (code && code.data) {
+        candidates.push(code.data.trim());
+      }
+      if (code && code.binaryData && code.binaryData.length > 0) {
+        const bytes = new Uint8Array(code.binaryData);
+        try {
+          candidates.push(new TextDecoder("utf-8").decode(bytes).trim());
+        } catch (e) {}
+        try {
+          candidates.push(new TextDecoder("shift-jis").decode(bytes).trim());
+        } catch (e) {}
+      }
+      return candidates;
+    }
+
+    function scanVideoFrame() {
+      if (!isScannerOpen) return;
+      const video = document.getElementById("qr-video");
+      const canvas = document.getElementById("qr-canvas");
+
+      if (video.readyState === video.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        if (window.jsQR) {
+          const code = window.jsQR(imageData.data, imageData.width, imageData.height, {
+            inversionAttempts: "dontInvert"
+          });
+          if (code) {
+            const decodedList = decodeQrBytes(code);
+            for (const text of decodedList) {
+              if (text && tryMatchQrPayload(text)) {
+                return;
+              }
+            }
+            if (decodedList[0]) {
+              const currentPuzzle = PUZZLES[currentPuzzleIndex];
+              const statusMsg = document.getElementById("scanner-status-msg");
+              statusMsg.style.color = "#fca5a5";
+              statusMsg.textContent =
+                `❌ 「${decodedList[0]}」は${currentPuzzle.title}の正解ではありません！`;
+            }
+          }
+        }
+      }
+
+      scanAnimFrame = requestAnimationFrame(scanVideoFrame);
+    }
+
+    function tryMatchQrPayload(rawText) {
+      const cleaned = normalizeText(rawText);
+
+      // Allow URL query parameter ?qr=... as well as direct text
+      let qrCandidate = cleaned;
+      try {
+        if (cleaned.startsWith("http://") || cleaned.startsWith("https://")) {
+          const url = new URL(cleaned);
+          if (url.searchParams.get("qr")) {
+            qrCandidate = normalizeText(url.searchParams.get("qr"));
+          }
+        }
+      } catch (e) {}
+
+      const currentPuzzle = PUZZLES[currentPuzzleIndex];
+      if (currentPuzzle && currentPuzzle.qrText === qrCandidate) {
+        closeScannerModal();
+        unlockPuzzleBonus(currentPuzzle);
+        return true;
+      }
+
+      if (qrCandidate === "ハズレ" || qrCandidate === "はずれ") {
+        closeScannerModal();
+        openHazureModal();
+        return true;
+      }
+
+      return false;
+    }
+
+    function openHazureModal() {
+      document.getElementById("hazure-modal").classList.add("active");
+    }
+
+    function closeHazureModal() {
+      document.getElementById("hazure-modal").classList.remove("active");
+    }
+
+    function unlockPuzzleBonus(puzzle) {
+      if (!unlockedIds.includes(puzzle.id)) {
+        unlockedIds.push(puzzle.id);
+        unlockedIds.sort((a, b) => a - b);
+        saveProgress();
+      }
+
+      // Switch active tab to unlocked puzzle
+      currentPuzzleIndex = PUZZLES.findIndex((p) => p.id === puzzle.id);
+      renderAll();
+
+      // Populate and open unlock modal
+      document.getElementById("unlock-modal-title").textContent = `${puzzle.title} クリア！`;
+      document.getElementById("unlock-modal-answer-text").textContent =
+        `「${puzzle.answerHiragana}」（${puzzle.qrText}）`;
+      document.getElementById("unlock-modal-subtitle").textContent =
+        `「${puzzle.qrText}」のQRコードを読み取りました！`;
+      document.getElementById("unlock-modal-char").textContent = puzzle.bonusChar;
+      document.getElementById("unlock-modal-bonus-text").textContent =
+        `クリアボーナスとして${puzzle.bonusPositionLabel}「${puzzle.bonusChar}」を解放しました！`;
+
+      document.getElementById("unlock-modal").classList.add("active");
+    }
+
+    function closeUnlockModal() {
+      document.getElementById("unlock-modal").classList.remove("active");
+
+      // If all 6 are unlocked, show the grand finale modal!
+      if (unlockedIds.length === PUZZLES.length) {
+        setTimeout(() => {
+          openFinalClearModal();
+        }, 250);
+      } else {
+        // Move to the next unsolved puzzle automatically
+        const nextUnsolvedIndex = PUZZLES.findIndex((p) => !unlockedIds.includes(p.id));
+        if (nextUnsolvedIndex !== -1) {
+          selectPuzzle(nextUnsolvedIndex);
+        }
+      }
+    }
+
+    function openFinalClearModal() {
+      document.getElementById("final-clear-modal").classList.add("active");
+    }
+
+    function closeFinalClearModal() {
+      document.getElementById("final-clear-modal").classList.remove("active");
+    }
+
+    // Check URL query param `?qr=...` on load (in case someone scans with standard OS camera)
+    window.addEventListener("DOMContentLoaded", () => {
+      renderAll();
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const qrParam = params.get("qr");
+        if (qrParam) {
+          tryMatchQrPayload(qrParam);
+        }
+      } catch (e) {}
+    });
+  </script>
+</body>
+</html>
