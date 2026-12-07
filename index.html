@@ -112,6 +112,12 @@
       gap: 6px;
     }
 
+    .bonus-progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .bonus-progress {
       font-size: 12px;
       font-weight: 700;
@@ -119,6 +125,37 @@
       background: rgba(255, 255, 255, 0.07);
       padding: 3px 10px;
       border-radius: 999px;
+    }
+
+    .btn-reset-progress {
+      font-size: 11px;
+      font-weight: 700;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-reset-progress:active {
+      transform: scale(0.95);
+      background: rgba(239, 68, 68, 0.28);
+    }
+
+    @keyframes hazureShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-1deg); }
+      40% { transform: translateX(8px) rotate(1deg); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    #hazure-modal.active .modal-card {
+      animation: hazureShake 0.45s ease;
+      border-color: rgba(239, 68, 68, 0.5);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(239, 68, 68, 0.25);
     }
 
     .bonus-slots {
@@ -1751,7 +1788,12 @@
         <div class="bonus-title">
           <span>✨ クリアボーナスの文字</span>
         </div>
-        <div class="bonus-progress" id="bonus-progress-text">解放済み: 0 / 6</div>
+        <div class="bonus-progress-wrap">
+          <div class="bonus-progress" id="bonus-progress-text">解放済み: 0 / 6</div>
+          <button type="button" class="btn-reset-progress" onclick="openResetConfirmModal()">
+            🔄 リセット
+          </button>
+        </div>
       </div>
 
       <div class="bonus-slots" id="bonus-slots-container">
@@ -1863,23 +1905,59 @@
     </div>
   </div>
 
-  <!-- Hazure (Wrong Dummy QR) Modal -->
+  <!-- Hazure (Wrong / Other Puzzle QR) Modal -->
   <div class="modal-overlay" id="hazure-modal">
     <div class="modal-card">
       <div style="font-size:44px; margin-bottom:4px;">❌</div>
       <div style="font-size:13px; font-weight:900; color:#ef4444; letter-spacing:0.08em;">
-        DUMMY QR CODE
+        WRONG QR CODE
       </div>
       <h2 style="margin:6px 0 8px; font-size:22px; color:#fca5a5;">
         ハズレ！
       </h2>
-      <p style="margin:0 0 16px; font-size:14px; color:var(--text-main); line-height:1.6;">
+      <p style="margin:0 0 16px; font-size:14px; color:var(--text-main); line-height:1.6;" id="hazure-modal-desc">
         残念！ここは答えの場所ではありません。<br />
         もう一度謎を解いて、正しい場所を探してみよう！
       </p>
       <button type="button" class="btn-qr-scan" onclick="closeHazureModal()">
         <span>謎解きに戻る</span>
       </button>
+    </div>
+  </div>
+
+  <!-- Progress Reset Confirmation Modal -->
+  <div class="modal-overlay" id="reset-confirm-modal">
+    <div class="modal-card">
+      <div style="font-size:40px; margin-bottom:4px;">⚠️</div>
+      <div style="font-size:12px; font-weight:800; color:#fbbf24; letter-spacing:0.08em;">
+        RESET PROGRESS
+      </div>
+      <h2 style="margin:6px 0 8px; font-size:20px;">
+        進捗をリセットしますか？
+      </h2>
+      <p style="margin:0 0 18px; font-size:13px; color:var(--text-sub); line-height:1.6;">
+        これまでに解放したクリアボーナスの文字や、<br />
+        謎解きの進行状況がすべて初期状態に戻ります。<br />
+        本当にリセットしてもよろしいですか？
+      </p>
+      <div style="display:flex; gap:10px;">
+        <button
+          type="button"
+          class="btn-close-modal"
+          style="flex:1; margin-top:0;"
+          onclick="closeResetConfirmModal()"
+        >
+          キャンセル
+        </button>
+        <button
+          type="button"
+          class="btn-qr-scan"
+          style="flex:1; background:linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); box-shadow:0 4px 14px rgba(239, 68, 68, 0.35);"
+          onclick="confirmResetProgress()"
+        >
+          <span>リセットする</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -3308,18 +3386,18 @@
             inversionAttempts: "dontInvert"
           });
           if (code) {
-            const decodedList = decodeQrBytes(code);
-            for (const text of decodedList) {
-              if (text && tryMatchQrPayload(text)) {
-                return;
+            const decodedList = decodeQrBytes(code).filter(Boolean);
+            if (decodedList.length > 0) {
+              // まず全デコード候補（UTF-8 / Shift-JIS等）の中に現在の謎の正解があるかチェック
+              for (const text of decodedList) {
+                if (tryMatchCorrectQr(text)) {
+                  return;
+                }
               }
-            }
-            if (decodedList[0]) {
-              const currentPuzzle = PUZZLES[currentPuzzleIndex];
-              const statusMsg = document.getElementById("scanner-status-msg");
-              statusMsg.style.color = "#fca5a5";
-              statusMsg.textContent =
-                `❌ 「${decodedList[0]}」は${currentPuzzle.title}の正解ではありません！`;
+              // どの候補も現在の謎の正解でなければハズレ演出を表示（違う謎のQR・ハズレQRを含む）
+              closeScannerModal();
+              openHazureModal(PUZZLES[currentPuzzleIndex]);
+              return;
             }
           }
         }
@@ -3328,10 +3406,9 @@
       scanAnimFrame = requestAnimationFrame(scanVideoFrame);
     }
 
-    function tryMatchQrPayload(rawText) {
+    function extractQrCandidate(rawText) {
       const cleaned = normalizeText(rawText);
-
-      // Allow URL query parameter ?qr=... as well as direct text
+      if (!cleaned) return "";
       let qrCandidate = cleaned;
       try {
         if (cleaned.startsWith("http://") || cleaned.startsWith("https://")) {
@@ -3341,29 +3418,77 @@
           }
         }
       } catch (e) {}
+      return qrCandidate;
+    }
 
+    function tryMatchCorrectQr(rawText) {
+      const qrCandidate = extractQrCandidate(rawText);
+      if (!qrCandidate) return false;
       const currentPuzzle = PUZZLES[currentPuzzleIndex];
       if (currentPuzzle && currentPuzzle.qrText === qrCandidate) {
         closeScannerModal();
         unlockPuzzleBonus(currentPuzzle);
         return true;
       }
-
-      if (qrCandidate === "ハズレ" || qrCandidate === "はずれ") {
-        closeScannerModal();
-        openHazureModal();
-        return true;
-      }
-
       return false;
     }
 
-    function openHazureModal() {
+    function tryMatchQrPayload(rawText) {
+      if (tryMatchCorrectQr(rawText)) {
+        return true;
+      }
+      const qrCandidate = extractQrCandidate(rawText);
+      if (!qrCandidate) return false;
+      closeScannerModal();
+      openHazureModal(PUZZLES[currentPuzzleIndex]);
+      return true;
+    }
+
+    function openHazureModal(puzzle) {
+      const descEl = document.getElementById("hazure-modal-desc");
+      if (descEl) {
+        const title = puzzle ? `「${puzzle.title}」の` : "";
+        descEl.innerHTML = `残念！ここは${title}答えの場所ではありません。<br />もう一度謎を解いて、正しい場所を探してみよう！`;
+      }
       document.getElementById("hazure-modal").classList.add("active");
     }
 
     function closeHazureModal() {
       document.getElementById("hazure-modal").classList.remove("active");
+    }
+
+    function openResetConfirmModal() {
+      document.getElementById("reset-confirm-modal").classList.add("active");
+    }
+
+    function closeResetConfirmModal() {
+      document.getElementById("reset-confirm-modal").classList.remove("active");
+    }
+
+    function confirmResetProgress() {
+      unlockedIds = [];
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+      saveProgress();
+
+      // 各謎のギミック状態も初期状態へリセット
+      sharedTemp = 28;
+      clearP2Timers();
+      p2PowerOn = false;
+      p2Step = 0;
+      p2GameOver = false;
+      p2ApproachRemaining = 0;
+      p3Rotated = false;
+      p4WashAmount = 0;
+      p4DrumAngle = 0;
+      p6State = "locked";
+      p6KeyTurnAngle = 0;
+      currentPuzzleIndex = 0;
+
+      closeResetConfirmModal();
+      closeFinalClearModal();
+      renderAll();
     }
 
     function unlockPuzzleBonus(puzzle) {
